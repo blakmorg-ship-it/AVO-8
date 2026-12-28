@@ -1,0 +1,6 @@
+# Flash build/firmware.hex, connect to Monitor Plus, then use these commands.
+DIR
+RUN HEAPDEMO
+RUN HEAPFRAG
+RUN HEAPARRAY
+RUN HELLO

@@ -1,0 +1,15 @@
+PROGNAME = "STRUCTPTR"
+class Sensor:
+    value: int16
+    status: byte
+
+sensor: Sensor
+ptr: uint16 = 0
+raw: byte = 0
+sensor.value = -1234
+sensor.status = 1
+ptr = address_of(sensor.status)
+raw = read_ptr(ptr)
+write_ptr(ptr, raw + 1)
+println("sensor=", sensor.value, ", status=", sensor.status)
+exit()

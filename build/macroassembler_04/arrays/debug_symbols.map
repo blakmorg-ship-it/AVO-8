@@ -1,0 +1,26 @@
+AVO Lang debug symbols map
+Addresses and sizes are hexadecimal. Global addresses are valid while the program is running.
+Function addresses describe the current static slot or depth-specialized recursive frame.
+
+PROGRAM ARRV013 ROM=0x3000 SIZE=0x1C4E SOURCE=dynamic_arrays_v013.prog
+  global             array     bytes                byte    addr=0x8000 bytes=0x02BC [700]
+  global             array     words                int16   addr=0x82BC bytes=0x0258 [300]
+  global             array     wide                 int32   addr=0x8514 bytes=0x0640 [400]
+  global             array     uints                uint16  addr=0x8B54 bytes=0x0208 [260]
+  global             array     fixeds               q8_8    addr=0x8D5C bytes=0x0208 [260]
+  global             global    idx                  uint16  addr=0x8F64 bytes=0x0002
+  global             global    idx2                 uint16  addr=0x8F66 bytes=0x0002
+  global             global    word_idx             uint16  addr=0x8F68 bytes=0x0002
+  global             global    wide_idx             uint16  addr=0x8F6A bytes=0x0002
+  global             global    uint_idx             uint16  addr=0x8F6C bytes=0x0002
+  global             global    fixed_idx            uint16  addr=0x8F6E bytes=0x0002
+  global             global    signed_idx           int16   addr=0x8F70 bytes=0x0002
+  global             global    value                byte    addr=0x8F72 bytes=0x0001
+  global             global    word_value           int16   addr=0x8F73 bytes=0x0002
+  global             global    wide_value           int32   addr=0x8F75 bytes=0x0004
+  global             global    uint_value           uint16  addr=0x8F79 bytes=0x0002
+  global             global    fixed_value          q8_8    addr=0x8F7B bytes=0x0002
+  global             global    canary               int16   addr=0x8F7D bytes=0x0002
+
+PROGRAM HELLO ROM=0x4C4E SIZE=0x0137 SOURCE=hello.prog
+  global             global    counter              byte    addr=0x8000 bytes=0x0001

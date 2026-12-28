@@ -1,0 +1,29 @@
+PROGNAME = "DCEDEMO"
+
+def leaf(value: int16) -> int16:
+    return value + 1
+
+def calculate(value: int16) -> int16:
+    return leaf(value) + 2
+
+# These functions are semantically checked, then omitted because no reachable
+# code calls them. Their math, heap and recursion requirements are not linked.
+def unused_math(value: q8_8) -> q8_8:
+    return sin(value)
+
+def unused_heap(size: uint16) -> uint16:
+    pointer: uint16 = 0
+    pointer = alloc(size)
+    free(pointer)
+    return 0
+
+def unused_recursive(depth: byte) -> byte:
+    if depth == 0:
+        return 0
+    return unused_recursive(depth - 1)
+
+result: int16 = 0
+result = calculate(40)
+println("DCE demo result stored at 0x9200")
+write16(0x9200, result)
+exit()

@@ -1,0 +1,18 @@
+PROGNAME = "HEAPARRAY"
+
+items: array[byte, 700]
+index: uint16 = 699
+p: uint16 = 0
+value: byte = 0
+
+items[0] = 77
+items[index] = 88
+p = alloc(64)
+write_ptr(p, 42)
+value = read_ptr(p)
+write8(0x9200, value)
+write8(0x9201, items[0])
+write8(0x9202, items[index])
+free(p)
+write8(0x9203, read8(0x93EC))
+exit()

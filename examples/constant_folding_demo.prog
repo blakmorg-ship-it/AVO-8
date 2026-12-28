@@ -1,0 +1,18 @@
+PROGNAME = "CFOLDDEMO"
+
+# Integer-only literal expressions are evaluated at compile time.
+# Results wrap to the declared integer width.
+byte_wrap: byte = 255 + 1
+byte_mask: byte = ~0x55
+word_mask: uint16 = (1 << 12) | 0x25
+signed_shift: int16 = -8 >> 1
+wide_wrap: int32 = 2147483647 + 1
+wide_not: int32 = ~0
+
+write8(0x9200, byte_wrap)       # 0
+write8(0x9201, byte_mask)       # 170
+write16(0x9202, word_mask)      # 0x1025
+write16(0x9204, signed_shift)   # -4 (0xFFFC)
+write32(0x9206, wide_wrap)      # INT32_MIN
+write32(0x920A, wide_not)       # -1 / 0xFFFFFFFF
+exit()

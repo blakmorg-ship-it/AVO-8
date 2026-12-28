@@ -1,0 +1,20 @@
+PROGNAME = "FUNCRAND"
+
+def square(value: int32) -> int32:
+    result: int32 = 0
+    result = value * value
+    return result
+
+def next_random() -> int32:
+    return rand()
+
+srand(12345)
+random_value: int32 = 0
+square_value: int32 = 0
+random_value = next_random()
+square_value = square(123)
+println("rand=", random_value)
+println("square=", square_value)
+write32(0x9200, random_value)
+write32(0x9204, square_value)
+exit()

@@ -1,0 +1,13 @@
+; Inclusive FOR example: I = 02, 03, 04
+ORG 3000
+VAR I = 00
+VAR COUNT = 00
+
+FOR I, 02, 04
+    LDA COUNT
+    INC
+    STA COUNT
+ENDFOR
+
+DONE:
+JMP DONE

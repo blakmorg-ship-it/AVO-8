@@ -1,0 +1,35 @@
+PROGNAME = "STRINGS"
+
+name: string = "AVO"
+message: string = "Hello"
+length: uint16 = 0
+status: byte = 0
+
+# String literals stay in ROM until copied into a mutable variable.
+print("ROM literal: ")
+println("no heap needed for this literal")
+
+message = strcat(message, ", ")
+message = strcat(message, name)
+length = strlen(message)
+println(message)
+println(length)
+
+# Character indexing uses a checked 16-bit index.
+name[0] = 'a'
+println(name)
+
+# Compare by contents, not by descriptor address.
+if strcmp(name, "aVO") == 0:
+    println("match")
+
+# Copying/replacing allocates a new payload before releasing the old one.
+message = strcpy(message, "Reset")
+println(message)
+
+free(name)
+println(name)   # empty after free
+
+status = read8(0x93EC)
+println(status)
+exit()

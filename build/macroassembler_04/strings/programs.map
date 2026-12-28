@@ -1,0 +1,7 @@
+AVO Lang program map
+Addresses and sizes are hexadecimal. Programs are available to Monitor Plus DIR/RUN.
+Programs execute directly from ROM. RAM addresses are assigned per image at build time and reused by the next RUN.
+RAM is allocated per program; optional heap is reserved only for programs that call alloc/free. The compact heap uses the largest remaining contiguous free interval; heap_start/heap_size are recorded per program. Monitor/UART areas are always protected; runtime workspaces are conditional.
+
+STRINGS          entry=0x3000 rom=0x3000 size=0x1650 vars=RAM-DYNAMIC ram_used=1000 ram_free=0ECD ram_system_reserved=0133 stack_reserved=0000 heap_start=0x8065 heap_size=0x0F9B heap_end=0x9000 dce_removed=- peephole=3 ram_blocks=8000-8FFF source=strings_demo.prog
+HELLO            entry=0x4650 rom=0x4650 size=0x0137 vars=RAM-DYNAMIC ram_used=0003 ram_free=1F87 ram_system_reserved=0076 stack_reserved=0000 heap=OFF dce_removed=- peephole=1 ram_blocks=8000-8002 source=hello.prog

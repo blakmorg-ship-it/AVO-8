@@ -1,0 +1,16 @@
+PROGNAME = "BITWISE"
+value: byte = 0
+mask: byte = 0
+masked: byte = 0
+shifted: byte = 0
+inverted: byte = 0
+value = 0xB6
+mask = 0xF0
+masked = value & mask
+shifted = value >> 2
+inverted = ~value
+println("value=", value)
+println("masked=", masked)
+println("shifted=", shifted)
+println("inverted=", inverted)
+exit()

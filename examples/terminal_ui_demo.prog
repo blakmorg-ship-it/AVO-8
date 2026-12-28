@@ -1,0 +1,22 @@
+PROGNAME = "TERMINALUI"
+screen_enter()
+cls()
+draw_box(2, 2, 36, 12)
+print_at(10, 3, "AVO-8 TEXT UI")
+print_at(5, 5, "1 - show greeting")
+print_at(5, 6, "2 - show system status")
+print_at(5, 7, "ESC - return to monitor")
+running: byte = 1
+key: byte = 0
+while running != 0:
+    key = getkey()
+    if key == 49:
+        clear_region(4, 9, 32, 1)
+        print_at(5, 9, "HELLO FROM AVO-8")
+    if key == 50:
+        clear_region(4, 10, 32, 1)
+        print_at(5, 10, "CPU: 8-BIT / RAM: 8 KB")
+    if key == 27:
+        running = 0
+screen_exit()
+exit()

@@ -1,0 +1,32 @@
+PROGNAME = "DBGDEMO"
+
+class Meter:
+    current: int16
+    unit: byte
+
+counter: byte = 0
+result: int16 = 0
+index: uint16 = 3
+samples: array[uint16, 8]
+meter: Meter
+
+def twice(value: int16) -> int16:
+    temporary: int16 = 0
+    temporary = value + value
+    return temporary
+
+def count_up(n: byte) -> byte:
+    temporary: byte = 0
+    if n < 2:
+        return n
+    return count_up(n - 1) + 1
+
+counter = count_up(3)
+counter = counter + 7
+result = twice(21)
+samples[index] = 0x1234
+meter.current = result
+meter.unit = counter
+write16(0x9200, result)
+write8(0x9202, counter)
+exit()

@@ -1,0 +1,16 @@
+PROGNAME = "HEAPDEMO"
+
+p: uint16 = 0
+value: byte = 0
+
+p = alloc(16)
+if p != 0:
+    write_ptr(p, 65)
+    write_ptr(p + 1, 66)
+    value = read_ptr(p + 1)
+    println(value)
+    free(p)
+
+value = read8(0x93EC)
+println(value)
+exit()

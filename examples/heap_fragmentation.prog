@@ -1,0 +1,22 @@
+PROGNAME = "HEAPFRAG"
+
+p1: uint16 = 0
+p2: uint16 = 0
+p3: uint16 = 0
+p4: uint16 = 0
+p5: uint16 = 0
+
+p1 = alloc(10)
+p2 = alloc(20)
+p3 = alloc(30)
+free(p1)
+free(p3)
+free(p2)                 # adjacent free blocks coalesce
+p4 = alloc(4000)          # should reuse the coalesced arena
+p5 = alloc(100)           # should fail after p4 occupies most of the arena
+write16(0x9200, p4)
+write16(0x9202, p5)
+write8(0x9204, read8(0x93EC))
+free(p4)
+write8(0x9205, read8(0x93EC))
+exit()

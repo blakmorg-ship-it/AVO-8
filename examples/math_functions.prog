@@ -1,0 +1,50 @@
+PROGNAME = "MATHFUN"
+
+# Q8.8 division
+ratio: q8_8 = 3.0 / 2.0
+negative_ratio: q8_8 = -3.0 / 2.0
+zero_division: q8_8 = 1.0 / 0.0
+div_status: byte = read8(0x93EF)
+write8(0x923C, div_status)
+write16(0x9220, ratio)
+write16(0x9222, negative_ratio)
+write16(0x9224, zero_division)
+
+# Tangent uses sin(angle) / cos(angle).
+tan_value: q8_8 = tan(0.78515625)
+tan_singularity: q8_8 = tan(1.5703125)
+tan_status: byte = read8(0x93EF)
+write16(0x9226, tan_value)
+write16(0x9238, tan_singularity)
+write8(0x923A, tan_status)
+
+# Square root uses eight fixed-point Newton iterations.
+sqrt_four: q8_8 = sqrt(4.0)
+sqrt_quarter: q8_8 = sqrt(0.25)
+sqrt_zero: q8_8 = sqrt(0.0)
+sqrt_negative: q8_8 = sqrt(-1.0)
+sqrt_status: byte = read8(0x93EF)
+write8(0x923B, sqrt_status)
+write16(0x9228, sqrt_four)
+write16(0x922A, sqrt_quarter)
+write16(0x922C, sqrt_zero)
+write16(0x922E, sqrt_negative)
+
+# Integer powers are compile-time unrolled (exponent -8..8).
+pow_two: q8_8 = pow(3.0, 2)
+pow_minus_two: q8_8 = pow(2.0, -2)
+write16(0x9230, pow_two)
+write16(0x9232, pow_minus_two)
+
+# Angle conversion uses Q8.8 constants and runtime multiply/divide.
+rad90: q8_8 = radians(90.0)
+deg_pi2: q8_8 = degrees(1.5703125)
+write16(0x9234, rad90)
+write16(0x9236, deg_pi2)
+
+sqrt_large: q8_8 = sqrt(127.0)
+sqrt_small: q8_8 = sqrt(0.00390625)
+write16(0x9240, sqrt_large)
+write16(0x9242, sqrt_small)
+
+exit()

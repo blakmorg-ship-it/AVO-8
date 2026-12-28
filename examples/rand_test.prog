@@ -1,0 +1,15 @@
+PROGNAME = "RANDTEST"
+srand(12345)
+a: int32 = 0
+b: int32 = 0
+c: int32 = 0
+a = rand()
+b = rand()
+c = rand()
+write32(0x9200, a)
+write32(0x9204, b)
+write32(0x9208, c)
+println("RAND: ", a)
+println("RAND: ", b)
+println("RAND: ", c)
+exit()

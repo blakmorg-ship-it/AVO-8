@@ -1,0 +1,134 @@
+{
+  "name": "AVO-8",
+  "address_bits": 16,
+  "data_bits": 8,
+  "rom": [
+    "0x0000",
+    "0x7FFF"
+  ],
+  "ram": [
+    "0x8000",
+    "0x9FFF"
+  ],
+  "program_execution_ram": null,
+  "program_execution": "directly from ROM at 0x3000-0x4FFF",
+  "program_image_rom": [
+    "0x3000",
+    "0x4FFF"
+  ],
+  "program_variable_ram": [
+    "0x9400",
+    "0x94FF"
+  ],
+  "math_runtime_workspace": [
+    "0x9300",
+    "0x9354"
+  ],
+  "math_status": "0x93EF",
+  "math_return_stub": [
+    "0x93F0",
+    "0x93F2"
+  ],
+  "trig_rom_read_stub": [
+    "0x93F3",
+    "0x93F8"
+  ],
+  "mmio": {
+    "rx": "0x9FFD",
+    "reserved": "0x9FFE",
+    "tx": "0x9FFF"
+  },
+  "opcodes": {
+    "NOP": "0x00",
+    "MOV_A_B": "0x3A",
+    "MOV_B_A": "0x3F",
+    "LDB": "0x40",
+    "STA": "0x60",
+    "LDA": "0x80",
+    "INC": "0xA0",
+    "ADD1": "0xA1",
+    "SUB_ALT": "0xA2",
+    "CLR": "0xA3",
+    "ALU_A4": "0xA4",
+    "ALU_A5": "0xA5",
+    "SUB": "0xA6",
+    "ANDN": "0xA7",
+    "ALU_A8": "0xA8",
+    "ADD": "0xA9",
+    "ALU_AA": "0xAA",
+    "ALU_AB": "0xAB",
+    "SHL": "0xAC",
+    "ALU_AD": "0xAD",
+    "ALU_AE": "0xAE",
+    "DEC": "0xAF",
+    "NOTA": "0xB0",
+    "NAND": "0xB1",
+    "ANB": "0xB2",
+    "CLR_LOGIC": "0xB3",
+    "NOR": "0xB4",
+    "NOTB": "0xB5",
+    "XOR": "0xB6",
+    "ANDNB": "0xB7",
+    "IMPL": "0xB8",
+    "XNOR": "0xB9",
+    "PASSB": "0xBA",
+    "AND": "0xBB",
+    "SET": "0xBC",
+    "ORNB": "0xBD",
+    "OR": "0xBE",
+    "PASSA": "0xBF",
+    "JMP": "0xC0",
+    "JZ": "0xE1",
+    "JN": "0xE4"
+  },
+  "note": "Programs execute directly from ROM; variables and runtime workspace remain in RAM. Recursive programs use ten 256-byte depth-specialized frames at 0x8000-0x89FF.",
+  "software_call_stack": [
+    "0x8000",
+    "0x89FF"
+  ],
+  "stack_overflow_status": "0x93EE",
+  "alu": {
+    "arithmetic_mode_M0": {
+      "A0": "INC: A + 1",
+      "A1": "ADD1: A + B + 1",
+      "A2": "SUB_ALT: A + NOT B + 1",
+      "A3": "CLR: 0",
+      "A4": "ALU_A4: A + (A AND NOT B) + 1",
+      "A5": "ALU_A5: (A + B) + (A AND NOT B) + 1",
+      "A6": "SUB: A - B",
+      "A7": "ANDN: A AND NOT B",
+      "A8": "ALU_A8: A + (A AND B)",
+      "A9": "ADD: A + B",
+      "AA": "ALU_AA: (A + NOT B) + (A AND B)",
+      "AB": "ALU_AB: (A AND B) - 1",
+      "AC": "SHL: A + A",
+      "AD": "ALU_AD: (A + B) + A",
+      "AE": "ALU_AE: (A + NOT B) + A",
+      "AF": "DEC: A - 1"
+    },
+    "logical_mode_M1": {
+      "B0": "NOTA: NOT A",
+      "B1": "NAND: NOT (A AND B)",
+      "B2": "ANB: NOT A AND B",
+      "B3": "CLR_LOGIC: 0",
+      "B4": "NOR: NOT (A OR B)",
+      "B5": "NOTB: NOT B",
+      "B6": "XOR: A XOR B",
+      "B7": "ANDNB: A AND NOT B",
+      "B8": "IMPL: NOT A OR B",
+      "B9": "XNOR: A XNOR B",
+      "BA": "PASSB: B",
+      "BB": "AND: A AND B",
+      "BC": "SET: FF",
+      "BD": "ORNB: A OR NOT B",
+      "BE": "OR: A OR B",
+      "BF": "PASSA: A"
+    },
+    "flags": "Z and N are derived from the 8-bit ALU result; Z=1 when result is zero, N=result bit 7."
+  },
+  "instruction_count": {
+    "base_control_and_data": 9,
+    "alu_encodings": 32,
+    "total_opcode_encodings": 41
+  }
+}

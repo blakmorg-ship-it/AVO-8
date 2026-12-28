@@ -1,0 +1,12 @@
+AVO Lang debug symbols map
+Addresses and sizes are hexadecimal. Global addresses are valid while the program is running.
+Function addresses describe the current static slot or depth-specialized recursive frame.
+
+PROGRAM STRINGS ROM=0x3000 SIZE=0x1650 SOURCE=strings_demo.prog
+  global             global    name                 string  addr=0x8000 bytes=0x0002
+  global             global    message              string  addr=0x8002 bytes=0x0002
+  global             global    length               uint16  addr=0x8004 bytes=0x0002
+  global             global    status               byte    addr=0x8006 bytes=0x0001
+
+PROGRAM HELLO ROM=0x4650 SIZE=0x0137 SOURCE=hello.prog
+  global             global    counter              byte    addr=0x8000 bytes=0x0001

@@ -1,0 +1,55 @@
+PROGNAME = "I32DIVTST"
+
+a: int32 = 0
+b: int32 = 0
+quotient: int32 = 0
+remainder: int32 = 0
+status: byte = 0
+
+# Positive operands: 100 / 7 = 14 remainder 2
+a = 100
+b = 7
+quotient = a / b
+remainder = a % b
+write32(0x9200, quotient)
+write32(0x9204, remainder)
+println("100 / 7 = ", quotient, " remainder ", remainder)
+
+# Negative dividend: -100 / 7 = -14 remainder -2
+a = -100
+b = 7
+quotient = a / b
+remainder = a % b
+write32(0x9208, quotient)
+write32(0x920C, remainder)
+println("-100 / 7 = ", quotient, " remainder ", remainder)
+
+# Negative divisor: 100 / -7 = -14 remainder 2
+a = 100
+b = -7
+quotient = a / b
+remainder = a % b
+write32(0x9210, quotient)
+write32(0x9214, remainder)
+println("100 / -7 = ", quotient, " remainder ", remainder)
+
+# Signed overflow case: INT32_MIN / -1 wraps to INT32_MIN
+a = -2147483648
+b = -1
+quotient = a / b
+remainder = a % b
+write32(0x9218, quotient)
+write32(0x921C, remainder)
+println("INT32_MIN / -1 = ", quotient)
+
+# Divide-by-zero: both results are zero; 93EF reports status 1
+a = 123456789
+b = 0
+quotient = a / b
+status = read8(0x93EF)
+remainder = a % b
+write32(0x9220, quotient)
+write32(0x9224, remainder)
+write8(0x9280, status)
+println("divide by zero: q=", quotient, " r=", remainder, " status=", status)
+exit()

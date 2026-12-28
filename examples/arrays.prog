@@ -1,0 +1,36 @@
+PROGNAME = "ARRTEST"
+
+# Fixed-size arrays live in the program's RAM variable area.
+values: array[byte, 8] = [10, 20, 30, 40]
+index: byte = 1
+
+# Dynamic indexing is lowered to a compact branch dispatch because AVO-8
+# currently has absolute addressing but no indirect addressing.
+values[index] = values[index] + 5
+byte_result: byte = values[index]
+
+# Arrays also support two-byte scalar types.
+wide_values: array[int16, 4] = [1000, -2000, 3000]
+wide_index: byte = 2
+wide_values[wide_index] = wide_values[wide_index] + 25
+wide_result: int16 = wide_values[wide_index]
+
+# Observable test results for the emulator and physical CPU.
+write8(0x9200, values[0])
+write8(0x9201, values[1])
+write8(0x9202, values[2])
+write8(0x9203, byte_result)
+write16(0x9204, wide_result)
+
+# Out-of-range dynamic reads return zero; writes are ignored.
+index = 8
+oob_value: byte = values[index]
+values[index] = 99
+write8(0x9206, oob_value)
+write8(0x9207, values[0])
+
+fixed_values: array[q8_8, 2] = [1.5, -2.0]
+fixed_result: q8_8 = fixed_values[1]
+write16(0x9208, fixed_result)
+
+exit()

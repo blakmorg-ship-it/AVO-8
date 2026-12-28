@@ -1,0 +1,4 @@
+# Flash build/firmware.hex, connect to Monitor Plus, then use these commands.
+DIR
+RUN STRINGS
+RUN HELLO

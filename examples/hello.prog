@@ -1,0 +1,7 @@
+PROGNAME = "HELLO"
+
+counter = 0
+println("HELLO FROM AVO LANG")
+while counter < 5:
+    counter = counter + 1
+println("LOOP FINISHED")

@@ -1,0 +1,51 @@
+PROGNAME = "I32MULTST"
+
+a: int32 = 0
+b: int32 = 0
+result: int32 = 0
+
+# Positive * positive = 97,406,784
+a = 123456
+b = 789
+result = a * b
+write32(0x9200, result)
+
+# Negative * positive = -97,406,784
+a = -123456
+b = 789
+result = a * b
+write32(0x9204, result)
+
+# Negative * negative = 97,406,784
+a = -123456
+b = -789
+result = a * b
+write32(0x9208, result)
+
+# INT32_MAX * 2 wraps to -2
+a = 2147483647
+b = 2
+result = a * b
+write32(0x920C, result)
+
+# INT32_MIN * -1 wraps to INT32_MIN
+a = -2147483648
+b = -1
+result = a * b
+write32(0x9210, result)
+
+# High-bit and all-ones cases
+a = 1073741824
+b = 4
+result = a * b
+write32(0x9214, result)
+a = -1
+b = -1
+result = a * b
+write32(0x9218, result)
+
+println("I32 MUL: ", 97406784)
+println("negative: ", -97406784)
+println("overflow: ", -2)
+println("INT32_MIN: ", -2147483648)
+exit()

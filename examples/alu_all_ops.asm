@@ -1,0 +1,204 @@
+; AVO-8 complete 74181 instruction-set smoke test.
+; Run from Monitor Plus with: G 3000
+; Results are written to 9100-911F in opcode order A0-BF.
+; At completion control returns to the Monitor Plus input loop (1126).
+ORG 3000
+
+; A0 INC
+    LDA VALUE_A
+    LDB VALUE_B
+    INC
+    STA 9100
+
+; A1 ADD1
+    LDA VALUE_A
+    LDB VALUE_B
+    ADD1
+    STA 9101
+
+; A2 SUB_ALT
+    LDA VALUE_A
+    LDB VALUE_B
+    SUB_ALT
+    STA 9102
+
+; A3 CLR
+    LDA VALUE_A
+    LDB VALUE_B
+    CLR
+    STA 9103
+
+; A4 ALU_A4
+    LDA VALUE_A
+    LDB VALUE_B
+    ALU_A4
+    STA 9104
+
+; A5 ALU_A5
+    LDA VALUE_A
+    LDB VALUE_B
+    ALU_A5
+    STA 9105
+
+; A6 SUB
+    LDA VALUE_A
+    LDB VALUE_B
+    SUB
+    STA 9106
+
+; A7 ANDN
+    LDA VALUE_A
+    LDB VALUE_B
+    ANDN
+    STA 9107
+
+; A8 ALU_A8
+    LDA VALUE_A
+    LDB VALUE_B
+    ALU_A8
+    STA 9108
+
+; A9 ADD
+    LDA VALUE_A
+    LDB VALUE_B
+    ADD
+    STA 9109
+
+; AA ALU_AA
+    LDA VALUE_A
+    LDB VALUE_B
+    ALU_AA
+    STA 910A
+
+; AB ALU_AB
+    LDA VALUE_A
+    LDB VALUE_B
+    ALU_AB
+    STA 910B
+
+; AC SHL
+    LDA VALUE_A
+    LDB VALUE_B
+    SHL
+    STA 910C
+
+; AD ALU_AD
+    LDA VALUE_A
+    LDB VALUE_B
+    ALU_AD
+    STA 910D
+
+; AE ALU_AE
+    LDA VALUE_A
+    LDB VALUE_B
+    ALU_AE
+    STA 910E
+
+; AF DEC
+    LDA VALUE_A
+    LDB VALUE_B
+    DEC
+    STA 910F
+
+; B0 NOTA
+    LDA VALUE_A
+    LDB VALUE_B
+    NOTA
+    STA 9110
+
+; B1 NAND
+    LDA VALUE_A
+    LDB VALUE_B
+    NAND
+    STA 9111
+
+; B2 ANB
+    LDA VALUE_A
+    LDB VALUE_B
+    ANB
+    STA 9112
+
+; B3 CLR_LOGIC
+    LDA VALUE_A
+    LDB VALUE_B
+    CLR_LOGIC
+    STA 9113
+
+; B4 NOR
+    LDA VALUE_A
+    LDB VALUE_B
+    NOR
+    STA 9114
+
+; B5 NOTB
+    LDA VALUE_A
+    LDB VALUE_B
+    NOTB
+    STA 9115
+
+; B6 XOR
+    LDA VALUE_A
+    LDB VALUE_B
+    XOR
+    STA 9116
+
+; B7 ANDNB
+    LDA VALUE_A
+    LDB VALUE_B
+    ANDNB
+    STA 9117
+
+; B8 IMPL
+    LDA VALUE_A
+    LDB VALUE_B
+    IMPL
+    STA 9118
+
+; B9 XNOR
+    LDA VALUE_A
+    LDB VALUE_B
+    XNOR
+    STA 9119
+
+; BA PASSB
+    LDA VALUE_A
+    LDB VALUE_B
+    PASSB
+    STA 911A
+
+; BB AND
+    LDA VALUE_A
+    LDB VALUE_B
+    AND
+    STA 911B
+
+; BC SET
+    LDA VALUE_A
+    LDB VALUE_B
+    SET
+    STA 911C
+
+; BD ORNB
+    LDA VALUE_A
+    LDB VALUE_B
+    ORNB
+    STA 911D
+
+; BE OR
+    LDA VALUE_A
+    LDB VALUE_B
+    OR
+    STA 911E
+
+; BF PASSA
+    LDA VALUE_A
+    LDB VALUE_B
+    PASSA
+    STA 911F
+
+    JMP 1126
+
+VALUE_A:
+    DB 5A
+VALUE_B:
+    DB A5

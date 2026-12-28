@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+build/*
+!build/macroassembler_04/
+!build/macroassembler_04/**/
+!build/macroassembler_04/**/*.hex
+!build/macroassembler_04/**/*.map
+!build/macroassembler_04/**/*.json
+!build/macroassembler_04/**/load_commands.txt

@@ -1,0 +1,23 @@
+AVO Lang debug symbols map
+Addresses and sizes are hexadecimal. Global addresses are valid while the program is running.
+Function addresses describe the current static slot or depth-specialized recursive frame.
+
+PROGRAM HEAPDEMO ROM=0x3000 SIZE=0x0643 SOURCE=heap_demo.prog
+  global             global    p                    uint16  addr=0x8000 bytes=0x0002
+  global             global    value                byte    addr=0x8002 bytes=0x0001
+
+PROGRAM HEAPFRAG ROM=0x3643 SIZE=0x0350 SOURCE=heap_fragmentation.prog
+  global             global    p1                   uint16  addr=0x8000 bytes=0x0002
+  global             global    p2                   uint16  addr=0x8002 bytes=0x0002
+  global             global    p3                   uint16  addr=0x8004 bytes=0x0002
+  global             global    p4                   uint16  addr=0x8006 bytes=0x0002
+  global             global    p5                   uint16  addr=0x8008 bytes=0x0002
+
+PROGRAM HEAPARRAY ROM=0x3993 SIZE=0x0510 SOURCE=heap_array_demo.prog
+  global             array     items                byte    addr=0x8000 bytes=0x02BC [700]
+  global             global    index                uint16  addr=0x82BC bytes=0x0002
+  global             global    p                    uint16  addr=0x82BE bytes=0x0002
+  global             global    value                byte    addr=0x82C0 bytes=0x0001
+
+PROGRAM HELLO ROM=0x3EA3 SIZE=0x0137 SOURCE=hello.prog
+  global             global    counter              byte    addr=0x8000 bytes=0x0001

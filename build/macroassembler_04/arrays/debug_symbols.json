@@ -1,0 +1,215 @@
+{
+  "format": "avo-lang-debug-symbols",
+  "version": 1,
+  "addressing": "16-bit absolute SRAM addresses; function frame addresses are scope-specific",
+  "programs": [
+    {
+      "name": "ARRV013",
+      "rom": 12288,
+      "entry": 12288,
+      "size": 7246,
+      "source": "dynamic_arrays_v013.prog",
+      "symbols": [
+        {
+          "scope": "global",
+          "kind": "array",
+          "name": "bytes",
+          "type": "byte",
+          "address": 32768,
+          "element_size": 1,
+          "count": 700,
+          "size_bytes": 700
+        },
+        {
+          "scope": "global",
+          "kind": "array",
+          "name": "words",
+          "type": "int16",
+          "address": 33468,
+          "element_size": 2,
+          "count": 300,
+          "size_bytes": 600
+        },
+        {
+          "scope": "global",
+          "kind": "array",
+          "name": "wide",
+          "type": "int32",
+          "address": 34068,
+          "element_size": 4,
+          "count": 400,
+          "size_bytes": 1600
+        },
+        {
+          "scope": "global",
+          "kind": "array",
+          "name": "uints",
+          "type": "uint16",
+          "address": 35668,
+          "element_size": 2,
+          "count": 260,
+          "size_bytes": 520
+        },
+        {
+          "scope": "global",
+          "kind": "array",
+          "name": "fixeds",
+          "type": "q8_8",
+          "address": 36188,
+          "element_size": 2,
+          "count": 260,
+          "size_bytes": 520
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "idx",
+          "type": "uint16",
+          "address": 36708,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "idx2",
+          "type": "uint16",
+          "address": 36710,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "word_idx",
+          "type": "uint16",
+          "address": 36712,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "wide_idx",
+          "type": "uint16",
+          "address": 36714,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "uint_idx",
+          "type": "uint16",
+          "address": 36716,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "fixed_idx",
+          "type": "uint16",
+          "address": 36718,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "signed_idx",
+          "type": "int16",
+          "address": 36720,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "value",
+          "type": "byte",
+          "address": 36722,
+          "element_size": 1,
+          "count": 1,
+          "size_bytes": 1
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "word_value",
+          "type": "int16",
+          "address": 36723,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "wide_value",
+          "type": "int32",
+          "address": 36725,
+          "element_size": 4,
+          "count": 1,
+          "size_bytes": 4
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "uint_value",
+          "type": "uint16",
+          "address": 36729,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "fixed_value",
+          "type": "q8_8",
+          "address": 36731,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        },
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "canary",
+          "type": "int16",
+          "address": 36733,
+          "element_size": 2,
+          "count": 1,
+          "size_bytes": 2
+        }
+      ]
+    },
+    {
+      "name": "HELLO",
+      "rom": 19534,
+      "entry": 19534,
+      "size": 311,
+      "source": "hello.prog",
+      "symbols": [
+        {
+          "scope": "global",
+          "kind": "global",
+          "name": "counter",
+          "type": "byte",
+          "address": 32768,
+          "element_size": 1,
+          "count": 1,
+          "size_bytes": 1
+        }
+      ]
+    }
+  ]
+}

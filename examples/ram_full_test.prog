@@ -1,0 +1,17 @@
+PROGNAME = "RAMFULL"
+
+# Fill every byte of ordinary SRAM available to a non-recursive program
+# that does not use math or numeric print. The three arrays map to:
+# 8000-8FFF, 902D-99FF, and 9A46-9FFC.
+a: array[byte, 4096]
+b: array[byte, 2515]
+c: array[byte, 1463]
+
+a[0] = 0x11
+a[4095] = 0x1F
+b[0] = 0x2A
+b[2514] = 0x36
+c[0] = 0x41
+c[1462] = 0x4C
+
+exit()

@@ -1,0 +1,57 @@
+PROGNAME = "INT32TEST"
+
+# Signed 32-bit scalar arithmetic.
+a: int32 = 100000
+b: int32 = 234567
+sum_value: int32 = a + b
+diff_value: int32 = b - a
+negative: int32 = -123456
+negated: int32 = -negative
+
+# Carry propagation across all four bytes and wraparound.
+max_value: int32 = 2147483647
+one_more: int32 = max_value + 1
+min_value: int32 = -2147483648
+minus_one: int32 = min_value - 1
+carry_source: int32 = 16777215
+carry_result: int32 = carry_source + 1
+absolute: int32 = abs(negative)
+small_signed: int16 = -30000
+extended: int32 = small_signed
+
+# Signed comparisons.
+less_marker: byte = 0
+if negative < a:
+    less_marker = 1
+if max_value >= a:
+    less_marker = less_marker + 2
+if min_value < negative:
+    less_marker = less_marker + 4
+if negative != a:
+    less_marker = less_marker + 8
+if negative == -123456:
+    less_marker = less_marker + 16
+
+# int32 arrays, including variable indexing.
+wide: array[int32, 3] = [100000, -200000, 300000]
+idx: byte = 1
+wide[idx] = wide[idx] + 12345
+array_value: int32 = wide[idx]
+
+write32(0x9200, sum_value)
+write32(0x9204, diff_value)
+write32(0x9208, negative)
+write32(0x920C, negated)
+write32(0x9210, one_more)
+write32(0x9214, minus_one)
+write8(0x9218, less_marker)
+write32(0x9219, array_value)
+write32(0x9228, carry_result)
+write32(0x922C, absolute)
+write32(0x9230, extended)
+# Read back a four-byte value from absolute memory.
+write32(0x9220, sum_value)
+readback: int32 = read32(0x9220)
+write32(0x9224, readback)
+print_raw32(sum_value)
+exit()

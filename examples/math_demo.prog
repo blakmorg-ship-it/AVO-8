@@ -1,0 +1,61 @@
+PROGNAME = "MATHDEMO"
+
+angle: q8_8 = 1.5703125
+sine: q8_8 = sin(angle)
+cosine: q8_8 = cos(angle)
+negative_angle: q8_8 = -1.5703125
+negative_sine: q8_8 = sin(negative_angle)
+cos_zero: q8_8 = cos(0.0)
+sine_pi: q8_8 = sin(3.140625)
+cos_negative: q8_8 = cos(-1.5703125)
+
+# Signed 16-bit arithmetic across a byte boundary.
+a: int16 = -1200
+b: int16 = 700
+sum_value: int16 = a + b
+diff_value: int16 = a - b
+
+# Q8.8 arithmetic and integer rounding helpers.
+x: q8_8 = -1.5
+y: q8_8 = x + 2.25
+z: q8_8 = y - 0.25
+floor_value: q8_8 = floor(-1.25)
+ceil_value: q8_8 = ceil(-1.25)
+round_pos: q8_8 = round(1.75)
+round_neg: q8_8 = round(-1.75)
+abs_value: q8_8 = abs(-2.5)
+
+if y < 1.0:
+    write8(0x9200, 1)
+else:
+    write8(0x9200, 2)
+if 1.2 < 1.5:
+    write8(0x920D, 3)
+else:
+    write8(0x920D, 4)
+
+write16(0x9201, sine)
+write16(0x9203, cosine)
+write16(0x9205, negative_sine)
+write16(0x9220, cos_zero)
+write16(0x9222, sine_pi)
+write16(0x9224, cos_negative)
+write16(0x9207, z)
+write16(0x9209, sum_value)
+write16(0x920B, diff_value)
+write16(0x920E, floor_value)
+write16(0x9210, ceil_value)
+write16(0x9212, round_pos)
+write16(0x9214, round_neg)
+write16(0x9216, abs_value)
+# Q8.8 multiplication (fractional result retained).
+mul_pos: q8_8 = 1.5 * 2.0
+mul_neg: q8_8 = -1.5 * 2.0
+mul_both_neg: q8_8 = -1.5 * -2.0
+mul_fraction: q8_8 = 0.5 * 0.5
+write16(0x9218, mul_pos)
+write16(0x921A, mul_neg)
+write16(0x921C, mul_both_neg)
+write16(0x921E, mul_fraction)
+
+exit()

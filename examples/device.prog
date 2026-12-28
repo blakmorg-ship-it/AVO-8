@@ -1,0 +1,11 @@
+PROGNAME = "DEVICE"
+
+# Example memory-mapped peripheral registers.
+# 0x9F00/0x9F01 are illustrative; connect matching hardware address decoding.
+write8(0x9F00, 0x55)
+value = read8(0x9F01)
+
+if value == 0xA5:
+    println("DEVICE READY")
+else:
+    println("DEVICE NOT READY")

@@ -1,0 +1,32 @@
+PROGNAME = "MATHV013"
+
+# New table-free inverse-trig and transcendental Q8.8 functions.
+a: q8_8 = atan(1.0)
+b: q8_8 = atan2(1.0, -1.0)
+c: q8_8 = tan(0.5)
+d: q8_8 = log(2.0)
+e: q8_8 = exp(1.0)
+f: q8_8 = pow(1.5, 2.5)
+
+println("AVO Lang v0.13 math demo")
+print("atan(1) = ")
+println(a)
+print("atan2(1,-1) = ")
+println(b)
+print("tan(0.5) = ")
+println(c)
+print("log(2) = ")
+println(d)
+print("exp(1) = ")
+println(e)
+print("pow(1.5,2.5) = ")
+println(f)
+
+# Domain diagnostics are intentionally visible through 0x93EF.
+bad: q8_8 = log(-1.0)
+status: byte = read8(0x93EF)
+print("log(-1) = ")
+println(bad)
+print("math status = ")
+println(status)
+exit()

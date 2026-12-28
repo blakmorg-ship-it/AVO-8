@@ -1,0 +1,26 @@
+PROGNAME = "PRINTTEST"
+
+u8: byte = 255
+s16: int16 = -12345
+u16: uint16 = 60000
+positive: int32 = 1500000000
+negative: int32 = -2147483648
+maximum: int32 = 2147483647
+zero: int32 = 0
+fixed_pos: q8_8 = 12.5
+fixed_neg: q8_8 = -0.5
+fixed_small: q8_8 = 0.03515625
+fixed_min: q8_8 = -128.0
+fixed_max: q8_8 = 127.99609375
+values: array[int32, 3] = [100000, -200000, 300000]
+idx: byte = 1
+
+print("byte=", u8, " int16=", s16, " ")
+println("uint16=", u16)
+println("int32+=", positive)
+println("int32-=", negative)
+println("int32max=", maximum)
+println("zero=", zero)
+println("q8.8=", fixed_pos, ",", fixed_neg, ",", fixed_small, ",", fixed_min, ",", fixed_max)
+println("array=", values[idx])
+exit()

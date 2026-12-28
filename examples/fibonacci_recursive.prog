@@ -1,0 +1,13 @@
+PROGNAME = "FIBONACCI"
+def fib(n: byte) -> byte:
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+result: byte = 0
+stack_status: byte = 0
+result = fib(10)
+stack_status = read8(0x93EE)
+println("fib(10)=", result)
+println("stack status=", stack_status)
+exit()

@@ -1,0 +1,13 @@
+AVO Lang debug symbols map
+Addresses and sizes are hexadecimal. Global addresses are valid while the program is running.
+Function addresses describe the current static slot or depth-specialized recursive frame.
+
+PROGRAM MATHV013 ROM=0x3000 SIZE=0x0F3F SOURCE=math_v013_demo.prog
+  global             global    a                    q8_8    addr=0x8000 bytes=0x0002
+  global             global    b                    q8_8    addr=0x8002 bytes=0x0002
+  global             global    c                    q8_8    addr=0x8004 bytes=0x0002
+  global             global    d                    q8_8    addr=0x8006 bytes=0x0002
+  global             global    e                    q8_8    addr=0x8008 bytes=0x0002
+  global             global    f                    q8_8    addr=0x800A bytes=0x0002
+  global             global    bad                  q8_8    addr=0x800C bytes=0x0002
+  global             global    status               byte    addr=0x800E bytes=0x0001
