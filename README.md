@@ -1,0 +1,33 @@
+# AVO-8 / AVO Lang
+
+This repository contains the AVO Lang v0.13 development preview and AVO MacroAssembler 0.4 for the custom AVO-8 8-bit CPU.
+
+## Start here
+
+- [AVO Lang v0.13 guide](README_AVO_LANG_v0.13.md)
+- [MacroAssembler 0.4](README_MACROASSEMBLER_0.4.md)
+- [Build guide](BUILD_GUIDE.md)
+- [AVO-8 instruction set](AVO8_INSTRUCTION_SET.md)
+- [Memory map](MEMORY_MAP_v0.13.md)
+- [Development status](DEVELOPMENT_STATUS_v0.13.md)
+- [Validation report](VALIDATION_REPORT_v0.13.md)
+
+## Build
+
+Requires Python 3.10+. The project uses the bundled assembler and instruction-level emulator. From the repository root, build a firmware image with:
+
+```bash
+python comp.py --progfile examples/math_v013_demo.prog examples/hello.prog --output build/firmware.hex --asm-dir build/asm
+```
+
+Run the test suite with:
+
+```bash
+python -m pytest -q
+```
+
+Prebuilt MacroAssembler 0.4 firmware profiles, maps, and Monitor Plus load commands are kept under `build/macroassembler_04/`. Other generated intermediates are intentionally excluded from version control.
+
+## Hardware status
+
+The current software targets the existing AVO-8 instruction set. It does not add assembler-level indexed array access or assume future `LDI` / indirect-addressing hardware. Physical hardware validation must be performed on the actual AVO-8 board; the included validation report distinguishes emulator tests from hardware tests.
