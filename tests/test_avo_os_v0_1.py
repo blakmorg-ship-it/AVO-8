@@ -141,7 +141,7 @@ def main():
     # Cooperative scheduler: a task increments a RAM counter then yields.
     task_yield = labels["TASK_YIELD"]
     cpu.m[0x8200] = 0
-    cpu.m[0x8100:0x8109] = [
+    cpu.m[0x8100:0x810A] = [
         0x80, 0x00, 0x82,  # LDA 8200
         0xA0,              # INC A
         0x60, 0x00, 0x82,  # STA 8200
