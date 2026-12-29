@@ -61,7 +61,7 @@ def main():
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     out = send(b"P 8000 FF\r")
-    check(b"OK" in out, f"POKE response missing: {out!r}")
+    check(b"OK" in out, f"POKE response missing: {out!r}; vars={bytes(cpu.m[0x902B:0x9031])!r}; buf={bytes(cpu.m[0x9002:0x900B])!r}; A={cpu.a:02X}; B={cpu.b:02X}")
     check(cpu.m[0x8000] == 0xFF, f"POKE did not write RAM: {cpu.m[0x8000]:02X}")
 
     out = send(b"P 8001 G0\r")
