@@ -1,11 +1,13 @@
-; AVO-OS v0.1 — UART shell bootstrap
-; Separate experimental ROM image. Does not replace Monitor Plus.
-; UART RX: 9FFD (zero = no byte); UART TX: 9FFF.
-; Backspace accepts both 08 and 7F.
+; AVO-OS v0.1 — RAM-backed command line
+; Separate experimental ROM image. Monitor Plus remains untouched.
+; UART RX 9FFD (zero = no byte), UART TX 9FFF.
+; Backspace accepts 08 and 7F. PuTTY ANSI clear-screen sequence supported.
 
 CPU_FREQ_HZ EQU 50000d
 UART_RX EQU 9FFD
 UART_TX EQU 9FFF
+BUF_LO EQU 02
+BUF_HI EQU 90
 
 ORG 0000
     JMP BOOT
@@ -13,10 +15,23 @@ ORG 0000
 ORG 1000
 VAR CHAR
 VAR LINE_LEN
+ARRAY LINEBUF, 40
 
 BOOT:
-    LDI A, 00
-    STA LINE_LEN
+    ; RAM trampoline at 9A10: STA [9A11:9A12] ; JMP INPUT_POLL
+    LDI A, 60
+    STA 9A10
+    LDI A, BUF_LO
+    STA 9A11
+    LDI A, BUF_HI
+    STA 9A12
+    LDI A, C0
+    STA 9A13
+    LDA INPUT_RETURN
+    STA 9A14
+    LDA INPUT_RETURN+1
+    STA 9A15
+
     LDI A, 0D
     STA UART_TX
     LDI A, 0A
@@ -79,17 +94,23 @@ INPUT_POLL:
     LDB DEL
     SUB
     JZ BACKSPACE
+
+    ; Ignore new bytes once the 40-byte line buffer is full.
     LDA LINE_LEN
     LDB MAX_LEN
     SUB
     JZ INPUT_POLL
-    LDA CHAR
-    STA UART_TX
+
+    ; Write CHAR to LINEBUF + LINE_LEN through the RAM trampoline.
     LDA LINE_LEN
-    LDB ONE
+    LDB BUF_LO
     ADD
-    STA LINE_LEN
-    JMP INPUT_POLL
+    STA 9A11
+    LDI A, BUF_HI
+    STA 9A12
+    LDA CHAR
+    JMP 9A10
+    ; The trampoline returns to INPUT_POLL.
 
 BACKSPACE:
     LDA LINE_LEN
@@ -113,13 +134,209 @@ LINE_ENTER:
     STA UART_TX
     LDI A, 0A
     STA UART_TX
+    LDA LINE_LEN
+    LDB ZERO
+    SUB
+    JZ PROMPT
+    JMP DISPATCH
+
+DISPATCH:
+    ; HELP
+    LDA LINE_LEN
+    LDB FOUR
+    SUB
+    JZ CHECK_HELP
+    ; VER / CLS
+    LDA LINE_LEN
+    LDB THREE
+    SUB
+    JZ CHECK_THREE
+    JMP UNKNOWN
+
+CHECK_HELP:
+    LDA LINEBUF
+    LDB H_CHAR
+    SUB
+    JZ HELP_2
+    JMP UNKNOWN
+HELP_2:
+    LDA LINEBUF+1
+    LDB E_CHAR
+    SUB
+    JZ HELP_3
+    JMP UNKNOWN
+HELP_3:
+    LDA LINEBUF+2
+    LDB L_CHAR
+    SUB
+    JZ HELP_4
+    JMP UNKNOWN
+HELP_4:
+    LDA LINEBUF+3
+    LDB P_CHAR
+    SUB
+    JZ SHOW_HELP
+    JMP UNKNOWN
+
+CHECK_THREE:
+    LDA LINEBUF
+    LDB V_CHAR
+    SUB
+    JZ CHECK_VER_2
+    LDA LINEBUF
+    LDB C_CHAR
+    SUB
+    JZ CHECK_CLS_2
+    JMP UNKNOWN
+
+CHECK_VER_2:
+    LDA LINEBUF+1
+    LDB E_CHAR
+    SUB
+    JZ CHECK_VER_3
+    JMP UNKNOWN
+CHECK_VER_3:
+    LDA LINEBUF+2
+    LDB R_CHAR
+    SUB
+    JZ SHOW_VER
+    JMP UNKNOWN
+
+CHECK_CLS_2:
+    LDA LINEBUF+1
+    LDB L_CHAR
+    SUB
+    JZ CHECK_CLS_3
+    JMP UNKNOWN
+CHECK_CLS_3:
+    LDA LINEBUF+2
+    LDB S_CHAR
+    SUB
+    JZ DO_CLS
+    JMP UNKNOWN
+
+SHOW_HELP:
+    LDA HELP_TEXT
+    STA UART_TX
+    LDA HELP_TEXT+1
+    STA UART_TX
+    LDA HELP_TEXT+2
+    STA UART_TX
+    LDA HELP_TEXT+3
+    STA UART_TX
+    LDA HELP_TEXT+4
+    STA UART_TX
+    LDA HELP_TEXT+5
+    STA UART_TX
+    LDA HELP_TEXT+6
+    STA UART_TX
+    LDA HELP_TEXT+7
+    STA UART_TX
+    LDA HELP_TEXT+8
+    STA UART_TX
+    LDA HELP_TEXT+9
+    STA UART_TX
+    LDA HELP_TEXT+10
+    STA UART_TX
+    LDA HELP_TEXT+11
+    STA UART_TX
+    LDA HELP_TEXT+12
+    STA UART_TX
+    LDA HELP_TEXT+13
+    STA UART_TX
+    LDA HELP_TEXT+14
+    STA UART_TX
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
+
+SHOW_VER:
+    LDA BANNER
+    STA UART_TX
+    LDA BANNER+1
+    STA UART_TX
+    LDA BANNER+2
+    STA UART_TX
+    LDA BANNER+3
+    STA UART_TX
+    LDA BANNER+4
+    STA UART_TX
+    LDA BANNER+5
+    STA UART_TX
+    LDA BANNER+6
+    STA UART_TX
+    LDA BANNER+7
+    STA UART_TX
+    LDA BANNER+8
+    STA UART_TX
+    LDA BANNER+9
+    STA UART_TX
+    LDA BANNER+10
+    STA UART_TX
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
+
+DO_CLS:
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 32
+    STA UART_TX
+    LDI A, 4A
+    STA UART_TX
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 48
+    STA UART_TX
+    JMP PROMPT
+
+UNKNOWN:
+    LDA UNKNOWN_TEXT
+    STA UART_TX
+    LDA UNKNOWN_TEXT+1
+    STA UART_TX
+    LDA UNKNOWN_TEXT+2
+    STA UART_TX
+    LDA UNKNOWN_TEXT+3
+    STA UART_TX
+    LDA UNKNOWN_TEXT+4
+    STA UART_TX
+    LDA UNKNOWN_TEXT+5
+    STA UART_TX
+    LDA UNKNOWN_TEXT+6
+    STA UART_TX
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
     JMP PROMPT
 
 ZERO: DB 00
 ONE: DB 01
+THREE: DB 03
+FOUR: DB 04
 CR: DB 0D
 LF: DB 0A
 BS: DB 08
 DEL: DB 7F
 MAX_LEN: DB 28
+H_CHAR: DB 48
+E_CHAR: DB 45
+L_CHAR: DB 4C
+P_CHAR: DB 50
+V_CHAR: DB 56
+R_CHAR: DB 52
+C_CHAR: DB 43
+S_CHAR: DB 53
 BANNER: DB "AVO-OS v0.1"
+HELP_TEXT: DB "HELP VER CLS"
+UNKNOWN_TEXT: DB "Unknown"
+INPUT_RETURN: DW INPUT_POLL
