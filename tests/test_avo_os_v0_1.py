@@ -200,6 +200,7 @@ def main():
     check(b"OK" in out, f"TA failed to register task 0 in two-task test: {out!r}")
     out = send(b"TA 1 8110\\r")
     check(b"OK" in out, f"TA failed to register task 1 in two-task test: {out!r}")
+    cpu.m[variables["TASK_CURSOR"]] = 0
     out = send(b"TL\\r")
     check(b"0 ON 8100" in out and b"1 ON 8110" in out,
           f"TL did not show both registered tasks: {out!r}")
