@@ -10,7 +10,7 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 - CPU configuration constant: `CPU_FREQ_HZ EQU 50000d` (decimal 50,000).
 
 ## Implemented in this source
-- Startup banner and prompt.
+- Startup banner and prompt. RAM programs can return to the shell through the `PROMPT` label; it starts a fresh terminal line before displaying `> `.
 - Polling UART input.
 - RAM-backed 40-byte line buffer.
 - CR/LF line termination.
@@ -30,4 +30,4 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 The CPU frequency constant is configuration metadata at this stage; it does not generate a timer. Without a confirmed hardware timer, software timekeeping will require calibration and will be approximate, especially during blocking commands.
 
 ## Validation status
-The base shell (`HELP`, `VER`, `CLS`, input editing) was confirmed working on physical AVO-8 by the user. The newer cursor navigation, insertion and Delete behavior are emulator-tested only and still require physical hardware verification. The memory commands `P`, `W`, `R`, `F`, `C`, `K`, `S`, and `G` pass the repository emulator smoke tests, including invalid hex rejection, byte-boundary formatting, bounded fill/copy, checksum, search, block writes of 1 and 10 bytes, rejection of malformed/oversized block writes, and execution of a RAM test program. These new memory commands are not yet hardware-verified.
+The base shell (`HELP`, `VER`, `CLS`, input editing) was confirmed working on physical AVO-8 by the user. The newer cursor navigation, insertion and Delete behavior have also been confirmed working on physical AVO-8 by the user. The memory commands `P`, `W`, `R`, `F`, `C`, `K`, `S`, and `G` pass the repository emulator smoke tests, including invalid hex rejection, byte-boundary formatting, bounded fill/copy, checksum, search, block writes of 1 and 10 bytes, rejection of malformed/oversized block writes, and execution of a RAM test program. These new memory commands are not yet hardware-verified.
