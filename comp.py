@@ -2848,7 +2848,22 @@ class Backend:
         for lab,data in self.string_literals:
             self.label(lab)
             for value in data: self.lines.append(f'    DB {value:02X}')
-        return self.lines
+
+        # AVO-8 immediate loads avoid a ROM data read for compiler-generated
+        # byte constants. Keep the constant pool itself intact: labels may be
+        # referenced by diagnostics or future relocation passes, while these
+        # substitutions preserve the exact A/B register value.
+        immediate_values = {lab.upper(): int(value) & 0xFF for lab, value in self.constants}
+        rewritten = []
+        for raw in self.lines:
+            parts = raw.strip().split()
+            if (len(parts) == 2 and parts[0].upper() in ('LDA', 'LDB')
+                    and parts[1].upper() in immediate_values):
+                register = 'A' if parts[0].upper() == 'LDA' else 'B'
+                rewritten.append(f'    LDI {register}, {immediate_values[parts[1].upper()]:02X}')
+            else:
+                rewritten.append(raw)
+        return rewritten
 
 
 def collect_debug_symbols(backend):
@@ -2980,8 +2995,7 @@ def read_hex(path):
 def write_hex(mem,path):
     out=[]; keys=sorted(mem); i=0
     while i<len(keys):
-        start=keys[i]; chunk=[mem[start]]; i+=1
-        while i<len(keys) and keys[i]==start+len(chunk) and len(chunk)<16: chunk.append(mem[keys[i]]); i+=1
+        start=keys[i]; chunk=[mem[start]]; i+=1        while i<len(keys) and keys[i]==start+len(chunk) and len(chunk)<16: chunk.append(mem[keys[i]]); i+=1
         rec=bytes([len(chunk),start>>8,start&255,0,*chunk]); chk=(-sum(rec))&255
         out.append(':'+ (rec+bytes([chk])).hex().upper())
     out.append(':00000001FF'); path.write_text('\n'.join(out)+'\n')
@@ -2995,7 +3009,8 @@ def split_runtime_org_sections(source):
     for line in source.splitlines():
         match = re.match(r'^\s*ORG\s+([0-9A-Fa-f]+)\s*$', line, re.I)
         if match:
-            if current_org is not None:                sections[current_org] = current
+            if current_org is not None:
+                sections[current_org] = current
             current_org = int(match.group(1), 16)
             current = [line]
         elif current_org is not None:
