@@ -60,6 +60,14 @@ def main():
     check(b"HELP VER CLS" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
+    out = send(b"P 8000 FF\r")
+    check(b"OK" in out, f"POKE response missing: {out!r}")
+    check(cpu.m[0x8000] == 0xFF, f"POKE did not write RAM: {cpu.m[0x8000]:02X}")
+
+    out = send(b"P 8001 G0\r")
+    check(b"Err" in out, f"invalid POKE hex was not rejected: {out!r}")
+    check(cpu.m[0x8001] == 0x00, "invalid POKE unexpectedly modified RAM")
+
     out = send(b"NOPE\n")
     check(b"Unknown" in out, "unknown command response missing")
     check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
@@ -69,8 +77,9 @@ def main():
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
+    print("PASS: hexadecimal POKE and invalid-digit rejection")
     print("PASS: unknown command")
-    print("AVO-OS v0.1 emulator smoke tests: 6/6 passed")
+    print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
 
 
 def drain_from_reset(cpu, idle):
