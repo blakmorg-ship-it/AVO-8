@@ -125,6 +125,13 @@ def main():
     out = send(b"R 8000\r")
     check(b"FF" in out, f"READ command returned wrong byte: {out!r}")
 
+    cpu.m[0x8060:0x8064] = [0x00, 0x7F, 0x80, 0xFF]
+    out = send(b"D 8060 04\r")
+    check(b"00 7F 80 FF " in out, f"DUMP did not print the requested bytes: {out!r}")
+    check(cpu.m[0x8064] == 0x00, "DUMP unexpectedly modified memory")
+    out = send(b"D 8060 GG\r")
+    check(b"Err" in out, f"DUMP accepted an invalid count: {out!r}")
+
     for value in (b"80", b"7F", b"00"):
         send(b"P 8000 " + value + b"\r")
         out = send(b"R 8000\r")
@@ -194,7 +201,7 @@ def main():
     check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
 
     print("PASS: boot banner and prompt")
-    print("PASS: HELP / H / ? / VER / CLS / memory commands")
+    print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: four-entry Up/Down command history")
     print("PASS: four-entry Up/Down command history")
