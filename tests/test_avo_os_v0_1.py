@@ -72,6 +72,15 @@ def main():
         out = send(b"R 8000\r")
         check(value in out, f"READ failed for boundary value {value!r}: {out!r}")
 
+    prompt = labels["PROMPT"]
+    cpu.m[0x8100:0x8108] = [
+        0x81, ord("X"), 0x60, 0xFF, 0x9F, 0xC0,
+        prompt & 0xFF, (prompt >> 8) & 0xFF,
+    ]
+    out = send(b"G 8100\r")
+    check(b"X" in out and out.endswith(b"> "),
+          f"G did not execute RAM program and return to shell: {out!r}")
+
     out = send(b"F 8010 04 AA\r")
     check(b"OK" in out, f"FILL response missing: {out!r}")
     check(bytes(cpu.m[0x8010:0x8014]) == bytes([0xAA] * 4),
@@ -105,7 +114,7 @@ def main():
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
-    print("PASS: hexadecimal POKE / READ / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
+    print("PASS: hexadecimal POKE / READ / G / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
 
