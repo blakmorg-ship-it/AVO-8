@@ -135,8 +135,8 @@ def main():
         prompt & 0xFF, (prompt >> 8) & 0xFF,
     ]
     out = send(b"G 8100\r")
-    check(b"X" in out and out.endswith(b"> "),
-          f"G did not execute RAM program and return to shell: {out!r}")
+    check(b"X" in out and out.endswith(b"X\r\n> "),
+          f"G did not execute RAM program and return on a fresh terminal line: {out!r}")
 
     out = send(b"F 8010 04 AA\r")
     check(b"OK" in out, f"FILL response missing: {out!r}")
