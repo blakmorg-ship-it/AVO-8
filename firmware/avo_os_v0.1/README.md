@@ -1,27 +1,30 @@
-# AVO-OS v0.1 — UART bootstrap
+# AVO-OS v0.1 — shell foundation
 
-Experimental separate ROM source for AVO-8. This first milestone establishes startup, a prompt, bounded character echo, Enter handling, and Backspace compatibility. It does not replace Monitor Plus.
+Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 
 ## Hardware assumptions
 - UART RX: `0x9FFD`; zero means no character is waiting.
 - UART TX: `0x9FFF`.
-- CPU configuration constant: `CPU_FREQ_HZ EQU 50000`.
+- RAM line buffer: `0x9002–0x9029` (40 bytes).
+- RAM write trampoline: `0x9A10–0x9A15`.
+- CPU configuration constant: `CPU_FREQ_HZ EQU 50000d` (decimal 50,000).
 
-## Current scope
+## Implemented in this source
 - Startup banner and prompt.
 - Polling UART input.
+- RAM-backed 40-byte line buffer.
 - CR/LF line termination.
 - Backspace handling for both `0x08` and `0x7F`.
-- 40-character input limit.
+- Commands: `HELP`, `VER`, `CLS`.
 
-## Next milestones
-1. Add a real RAM-backed line buffer and command dispatcher.
-2. Add cursor movement / ANSI editing after confirming terminal behavior.
-3. Add date/time entry and status bar.
-4. Add cooperative task scheduler and CLOCK task.
+## Not implemented yet
+- Full cursor navigation and ANSI line redraw.
+- Date/time entry, clock display, and CLOCK task.
+- Cooperative scheduler.
+- Port of Monitor Plus memory commands (`R/W/P/F/C/S/K/G`).
 
-## Timing note
-The CPU frequency constant is configuration metadata at this stage; it does not yet generate a clock. Without a confirmed hardware timer, software timekeeping will need calibration and will be approximate, especially during blocking commands.
+## Timing
+The CPU frequency constant is configuration metadata at this stage; it does not generate a timer. Without a confirmed hardware timer, software timekeeping will require calibration and will be approximate, especially during blocking commands.
 
 ## Validation status
-Source-only development milestone. It has not yet been assembled or run on hardware. Do not flash as a production image; validate with the repository assembler/emulator first.
+The source has been edited against the documented AVO-8 assembler syntax, but has not yet been assembled or run on the emulator or physical hardware. Do not treat this as a flash-ready image. The next step is assembler/emulator validation, followed by hardware testing in a separate ROM slot or backup.
