@@ -32,7 +32,7 @@ def main():
         return data
 
     boot = drain_from_reset(cpu, idle)
-    check(b"AVO-OS v0.1" in boot, "boot banner missing")
+    check(b"AVO-OS v0.1" in boot, f"boot banner missing; output={boot!r}; pc={cpu.pc:04X}; idle={idle:04X}")
     check(boot.endswith(b"> "), "boot prompt missing")
 
     def send(payload):
