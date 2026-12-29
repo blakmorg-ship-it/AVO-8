@@ -8,7 +8,7 @@ CPU_FREQ_HZ EQU 50000d
 ; Convert one buffered ASCII hex digit to a numeric nibble.
 ; POS is a fixed LINEBUF offset; TARGET receives 00-0F.
 MACRO PARSE_HEX_NIBBLE, POS, TARGET
-    LDA LINEBUF+\\POS
+    LDA LINEBUF+\POS
     STA PARSE_CHAR
     LDA %%RETURN_PTR
     STA PARSE_RETURN_LO
@@ -21,7 +21,7 @@ MACRO PARSE_HEX_NIBBLE, POS, TARGET
     JMP 9A20
 %%DONE:
     LDA PARSE_VALUE
-    STA \\TARGET
+    STA \TARGET
     JMP %%AFTER_DATA
 %%RETURN_PTR:
     DW %%DONE
