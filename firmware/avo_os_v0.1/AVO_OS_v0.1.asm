@@ -9,33 +9,134 @@ CPU_FREQ_HZ EQU 50000d
 ; POS is a fixed LINEBUF offset; TARGET receives 00-0F.
 MACRO PARSE_HEX_NIBBLE, POS, TARGET
     LDA LINEBUF+\POS
-    LDB ASCII_ZERO
+    LDI B, 30
     SUB
-    JN %%LETTER
-    LDB TEN
-    SUB
-    JN %%DIGIT_OK
-    JMP BAD_HEX
-%%DIGIT_OK:
+    JZ %%VALUE_0
     LDA LINEBUF+\POS
-    LDB ASCII_ZERO
+    LDI B, 31
     SUB
+    JZ %%VALUE_1
+    LDA LINEBUF+\POS
+    LDI B, 32
+    SUB
+    JZ %%VALUE_2
+    LDA LINEBUF+\POS
+    LDI B, 33
+    SUB
+    JZ %%VALUE_3
+    LDA LINEBUF+\POS
+    LDI B, 34
+    SUB
+    JZ %%VALUE_4
+    LDA LINEBUF+\POS
+    LDI B, 35
+    SUB
+    JZ %%VALUE_5
+    LDA LINEBUF+\POS
+    LDI B, 36
+    SUB
+    JZ %%VALUE_6
+    LDA LINEBUF+\POS
+    LDI B, 37
+    SUB
+    JZ %%VALUE_7
+    LDA LINEBUF+\POS
+    LDI B, 38
+    SUB
+    JZ %%VALUE_8
+    LDA LINEBUF+\POS
+    LDI B, 39
+    SUB
+    JZ %%VALUE_9
+    LDA LINEBUF+\POS
+    LDI B, 41
+    SUB
+    JZ %%VALUE_A
+    LDA LINEBUF+\POS
+    LDI B, 42
+    SUB
+    JZ %%VALUE_B
+    LDA LINEBUF+\POS
+    LDI B, 43
+    SUB
+    JZ %%VALUE_C
+    LDA LINEBUF+\POS
+    LDI B, 44
+    SUB
+    JZ %%VALUE_D
+    LDA LINEBUF+\POS
+    LDI B, 45
+    SUB
+    JZ %%VALUE_E
+    LDA LINEBUF+\POS
+    LDI B, 46
+    SUB
+    JZ %%VALUE_F
+    JMP BAD_HEX
+%%VALUE_0:
+    LDI A, 00
     STA \TARGET
     JMP %%DONE
-%%LETTER:
-    LDA LINEBUF+\POS
-    LDB ASCII_A
-    SUB
-    JN BAD_HEX
-    LDB SIX
-    SUB
-    JN %%LETTER_OK
-    JMP BAD_HEX
-%%LETTER_OK:
-    LDA LINEBUF+\POS
-    LDB ASCII_37
-    SUB
+%%VALUE_1:
+    LDI A, 01
     STA \TARGET
+    JMP %%DONE
+%%VALUE_2:
+    LDI A, 02
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_3:
+    LDI A, 03
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_4:
+    LDI A, 04
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_5:
+    LDI A, 05
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_6:
+    LDI A, 06
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_7:
+    LDI A, 07
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_8:
+    LDI A, 08
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_9:
+    LDI A, 09
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_A:
+    LDI A, 0A
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_B:
+    LDI A, 0B
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_C:
+    LDI A, 0C
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_D:
+    LDI A, 0D
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_E:
+    LDI A, 0E
+    STA \TARGET
+    JMP %%DONE
+%%VALUE_F:
+    LDI A, 0F
+    STA \TARGET
+    JMP %%DONE
 %%DONE:
 ENDM
 UART_RX EQU 9FFD
@@ -520,12 +621,7 @@ UNKNOWN:
 
 ZERO: DB 00
 NINE: DB 09
-TEN: DB 0A
-SIX: DB 06
 SPACE: DB 20
-ASCII_ZERO: DB 30
-ASCII_A: DB 41
-ASCII_37: DB 37
 ONE: DB 01
 THREE: DB 03
 FOUR: DB 04
