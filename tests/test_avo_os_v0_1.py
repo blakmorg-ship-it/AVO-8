@@ -17,7 +17,7 @@ def check(condition, message):
 def main():
     source_path = ROOT / "firmware/avo_os_v0.1/AVO_OS_v0.1.asm"
     source = source_path.read_text(encoding="utf-8")
-    memory, labels, _variables, _initials, _listing = assemble(
+    memory, labels, variables, _initials, _listing = assemble(
         source, mode="rom", default_origin=0x0000, var_origin=0x9000,
         source_path=source_path,
     )
@@ -61,19 +61,19 @@ def main():
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     send(b"ABCD")
-    check(cpu.m[labels["CURSOR"]] == 4, "cursor did not follow typed characters")
+    check(cpu.m[variables["CURSOR"]] == 4, "cursor did not follow typed characters")
     out = send(b"\x1b[D")
-    check(cpu.m[labels["CURSOR"]] == 3 and b"\x1b[D" in out,
+    check(cpu.m[variables["CURSOR"]] == 3 and b"\x1b[D" in out,
           f"left-arrow cursor navigation failed: cursor={cpu.m[labels['CURSOR']]}, output={out!r}")
     send(b"\x1b[H")
-    check(cpu.m[labels["CURSOR"]] == 0, "Home did not move cursor to start")
+    check(cpu.m[variables["CURSOR"]] == 0, "Home did not move cursor to start")
     send(b"\x1b[F")
-    check(cpu.m[labels["CURSOR"]] == 4, "End did not move cursor to end")
+    check(cpu.m[variables["CURSOR"]] == 4, "End did not move cursor to end")
     out = send(b"X")
     check(bytes(cpu.m[0x9002:0x9007]) == b"ABCDX",
           f"typing after cursor navigation did not append safely: {bytes(cpu.m[0x9002:0x9007])!r}")
     send(b"\x7f")
-    check(cpu.m[0x9001] == 4 and cpu.m[labels["CURSOR"]] == 4,
+    check(cpu.m[0x9001] == 4 and cpu.m[variables["CURSOR"]] == 4,
           "backspace did not keep line length and cursor synchronized")
     send(b"\r")
 
