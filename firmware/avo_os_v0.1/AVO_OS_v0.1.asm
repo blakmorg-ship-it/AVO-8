@@ -3,7 +3,7 @@
 ; UART RX: 9FFD (zero = no byte); UART TX: 9FFF.
 ; Backspace accepts both 08 and 7F.
 
-CPU_FREQ_HZ EQU 50000
+CPU_FREQ_HZ EQU 50000d
 UART_RX EQU 9FFD
 UART_TX EQU 9FFF
 
