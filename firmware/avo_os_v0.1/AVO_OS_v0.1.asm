@@ -493,6 +493,11 @@ DISPATCH:
     SUB
     JZ CHECK_POKE
     ; VER / CLS
+    LDA LINE_LEN
+    LDB THREE
+    SUB
+    JZ CHECK_THREE
+    JMP UNKNOWN
 
 CHECK_READ:
     LDA LINEBUF
@@ -574,12 +579,6 @@ R_HEX_DIV_DONE:
     JMP PROMPT
 
 ; POKE syntax: P 8000 FF (uppercase hexadecimal).
-    LDA LINE_LEN
-    LDB THREE
-    SUB
-    JZ CHECK_THREE
-    JMP UNKNOWN
-
 CHECK_POKE:
     LDA LINEBUF
     LDB P_CHAR
