@@ -1590,6 +1590,11 @@ DUMP_INC_DONE:
     STA COUNT
     JMP DUMP_LOOP
 DUMP_DONE:
+    ; Restore the shared read trampoline for the CHECKSUM command.
+    LDA CHECKSUM_RETURN
+    STA 9A84
+    LDA CHECKSUM_RETURN+1
+    STA 9A85
     LDI A, 0D
     STA UART_TX
     LDI A, 0A
