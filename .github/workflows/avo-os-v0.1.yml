@@ -7,6 +7,8 @@ on:
     paths:
       - "firmware/avo_os_v0.1/**"
       - "mycpu_assembler.py"
+      - "emu.py"
+      - "tests/**"
       - ".github/workflows/avo-os-v0.1.yml"
   workflow_dispatch:
 
@@ -25,6 +27,8 @@ jobs:
             --mode rom \
             --output build/avo-os-v0.1/AVO_OS_v0.1.hex \
             --listing build/avo-os-v0.1/AVO_OS_v0.1.lst
+      - name: Run emulator smoke tests
+        run: python tests/test_avo_os_v0_1.py
       - name: Upload HEX and listing
         uses: actions/upload-artifact@v4
         with:
