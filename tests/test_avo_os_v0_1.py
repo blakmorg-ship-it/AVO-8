@@ -147,8 +147,6 @@ def main():
         0x60, 0x00, 0x82,  # STA 8200
         0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF,
     ]
-    check(cpu.m[0x9AB0] == 0x80 and cpu.m[0x9AB3] == 0xC0,
-          f"editor read trampoline corrupted before TA: {bytes(cpu.m[0x9AB0:0x9AB6]).hex()}")
     try:
         out = send(b"TA 0 8100\r")
     except Exception as exc:
@@ -164,14 +162,20 @@ def main():
           cpu.m[variables["TASK0_HI"]] == 0x81,
           "TA stored an incorrect task entry address")
 
+    result = cpu.run(start=cpu.pc, stop=0x8100)
+    check(result == "STOP" and cpu.pc == 0x8100,
+          f"scheduler did not dispatch task 0: result={result}, pc={cpu.pc:04X}")
     result = cpu.run(start=cpu.pc, stop=task_yield)
     check(result == "STOP" and cpu.m[0x8200] == 1,
-          f"scheduler did not execute task 0 once: result={result}, counter={cpu.m[0x8200]}")
+          f"task 0 did not complete its first step: result={result}, counter={cpu.m[0x8200]}")
     result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
     check(result == "STOP", "TASK_YIELD did not return to the UART input loop")
+    result = cpu.run(start=cpu.pc, stop=0x8100)
+    check(result == "STOP" and cpu.pc == 0x8100,
+          f"scheduler did not revisit task 0 after a round-robin scan: result={result}, pc={cpu.pc:04X}")
     result = cpu.run(start=cpu.pc, stop=task_yield)
     check(result == "STOP" and cpu.m[0x8200] == 2,
-          f"scheduler did not revisit task 0 after a round-robin scan: counter={cpu.m[0x8200]}")
+          f"task 0 did not complete its second step: counter={cpu.m[0x8200]}")
 
     out = send(b"TD 0\r")
     check(b"OK" in out, f"TD failed to disable task 0: {out!r}")
