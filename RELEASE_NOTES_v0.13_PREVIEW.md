@@ -62,7 +62,7 @@
 
 ## Complete AVO-8 assembler ISA
 
-The standalone assembler now supports all nine base instructions and all 32 74181 ALU opcode encodings (`A0`–`BF`), for 41 distinct opcode bytes. Existing mnemonic byte values are preserved. The instruction-level emulator models each ALU result and updates the existing `Z`/`N` flags. No hardware schematic changes are required. See `AVO8_INSTRUCTION_SET.md`; the complete opcode test is `tests/test_full_isa.py`.
+The standalone assembler now supports 43 opcode encodings: nine base/control instructions, immediate `LDI A` (`81`) and `LDI B` (`41`), and all 32 74181 ALU opcode encodings (`A0`–`BF`). Existing mnemonic byte values are preserved. The instruction-level emulator models immediate loads and each ALU result, including the existing `Z`/`N` flag updates. See `AVO8_INSTRUCTION_SET.md`; the complete ALU opcode test is `tests/test_full_isa.py`, and `tests/test_ldi.py` covers the immediate loads. See `AVO8_INSTRUCTION_SET.md`; the complete opcode test is `tests/test_full_isa.py`.
 
 ## Compatibility and regression
 
