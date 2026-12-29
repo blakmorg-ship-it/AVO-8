@@ -40,13 +40,13 @@ def main():
         return drain()
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS D R P W F C K S G" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
-    check(b"HELP VER CLS D R P W F C K S G" in out, "H help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, "H help alias failed")
     out = send(b"?\r")
-    check(b"HELP VER CLS D R P W F C K S G" in out, "? help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, "? help alias failed")
 
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
@@ -84,7 +84,7 @@ def main():
               f"Down history length mismatch for {expected!r}")
 
     out = send(b"HEXX\x08\x08LP\r")
-    check(b"HELP VER CLS D R P W F C K S G" in out, "backspace editing did not restore HELP")
+    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     send(b"ABCD")
@@ -131,6 +131,39 @@ def main():
     check(cpu.m[0x8064] == 0x00, "DUMP unexpectedly modified memory")
     out = send(b"D 8060 GG\r")
     check(b"Err" in out, f"DUMP accepted an invalid count: {out!r}")
+
+    # Cooperative scheduler: a task increments a RAM counter then yields.
+    task_yield = labels["TASK_YIELD"]
+    cpu.m[0x8200] = 0
+    cpu.m[0x8100:0x8109] = [
+        0x80, 0x00, 0x82,  # LDA 8200
+        0xA0,              # INC A
+        0x60, 0x00, 0x82,  # STA 8200
+        0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF,
+    ]
+    out = send(b"TA 0 8100\r")
+    check(b"OK" in out, f"TA failed to register task 0: {out!r}")
+    check(cpu.m[variables["TASK0_ACTIVE"]] == 1, "TA did not activate task slot 0")
+    check(cpu.m[variables["TASK0_LO"]] == 0x00 and
+          cpu.m[variables["TASK0_HI"]] == 0x81,
+          "TA stored an incorrect task entry address")
+
+    result = cpu.run(start=cpu.pc, stop=task_yield)
+    check(result == "STOP" and cpu.m[0x8200] == 1,
+          f"scheduler did not execute task 0 once: result={result}, counter={cpu.m[0x8200]}")
+    result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
+    check(result == "STOP", "TASK_YIELD did not return to the UART input loop")
+    result = cpu.run(start=cpu.pc, stop=task_yield)
+    check(result == "STOP" and cpu.m[0x8200] == 2,
+          f"scheduler did not revisit task 0 after a round-robin scan: counter={cpu.m[0x8200]}")
+
+    out = send(b"TD 0\r")
+    check(b"OK" in out, f"TD failed to disable task 0: {out!r}")
+    check(cpu.m[variables["TASK0_ACTIVE"]] == 0, "TD did not clear task slot 0")
+    out = send(b"TA 4 8100\r")
+    check(b"Err" in out, f"TA accepted out-of-range slot 4: {out!r}")
+    out = send(b"TA 0 7FFF\r")
+    check(b"Err" in out, f"TA accepted a non-RAM entry point: {out!r}")
 
     for value in (b"80", b"7F", b"00"):
         send(b"P 8000 " + value + b"\r")
@@ -202,8 +235,8 @@ def main():
 
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
+    print("PASS: cooperative four-slot task scheduler / TA / TD / TASK_YIELD")
     print("PASS: CRLF is treated as one Enter")
-    print("PASS: four-entry Up/Down command history")
     print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace, middle insertion and Delete editing")
