@@ -84,6 +84,11 @@ def main():
           f"middle insertion did not shift line tail: {bytes(cpu.m[0x9002:0x9007])!r}")
     check(cpu.m[variables["LINE_LEN"]] == 5 and cpu.m[variables["CURSOR"]] == 3,
           "middle insertion did not update line length/cursor")
+    send(b"\x1b[3~")
+    check(bytes(cpu.m[0x9002:0x9006]) == b"ABXC",
+          f"Delete did not remove character at cursor: {bytes(cpu.m[0x9002:0x9006])!r}")
+    check(cpu.m[variables["LINE_LEN"]] == 4 and cpu.m[variables["CURSOR"]] == 3,
+          "Delete did not update line length/cursor")
     send(b"\r")
 
     out = send(b"P 8000 FF\r")
@@ -165,7 +170,7 @@ def main():
     print("PASS: HELP / H / ? / VER / CLS / memory commands")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
-    print("PASS: backspace editing and middle insertion")
+    print("PASS: backspace, middle insertion and Delete editing")
     print("PASS: hexadecimal POKE / READ / W / G / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
