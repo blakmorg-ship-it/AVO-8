@@ -5,6 +5,7 @@ AVO-8 assembler / macroassembler for the user's 8-bit CPU.
 Supported instructions (41 opcode encodings):
   NOP, MOV A,B, MOV B,A
   LDA address, LDB address, STA address
+  LDI A, byte / LDI B, byte (immediate; two bytes total)
   JMP address, JZ address, JN address
   Full 74181 ALU opcode range A0-BF (32 one-byte operations)
 
@@ -90,6 +91,11 @@ ONE_BYTE = {
 # Explicit aliases for the second physical encoding of CLR.
 ONE_BYTE["CLR_M1"] = 0xB3
 ONE_BYTE["CLR_B3"] = 0xB3
+
+IMMEDIATE_OPS = {
+    "LDI A": 0x81,
+    "LDI B": 0x41,
+}
 
 ADDRESS_OPS = {
     "LDB": 0x40,
@@ -532,6 +538,14 @@ def parse_source(source, var_origin=0x9000):
             normalized=re.sub(r"\s+","",tail).upper(); key=f"MOV {normalized[0]},{normalized[-1]}" if len(normalized)==3 and "," in normalized else ""
             if key not in ONE_BYTE: raise ValueError(f"unsupported MOV form '{tail}' on line {line_no}; use MOV A,B or MOV B,A")
             op,tail,size=key,"",1
+        elif op=="LDI":
+            match=re.fullmatch(r"(?i)([AB])\s*,?\s*(.+)",tail)
+            if not match: raise ValueError(f"LDI syntax: LDI A, byte or LDI B, byte (line {line_no})")
+            register,value=match.groups()
+            op=f"LDI {register.upper()}"
+            parsed=number(value,{**labels,**variables},line_no)
+            if not 0 <= parsed <= 0xFF: raise ValueError(f"LDI value '{value}' must be a byte (00-FF) on line {line_no}")
+            tail=f"{parsed:02X}"; size=2
         elif op in ONE_BYTE:
             if tail: raise ValueError(f"{op} takes no operand (line {line_no})")
             size=1
@@ -546,6 +560,7 @@ def parse_source(source, var_origin=0x9000):
 def statement_size(op, operand, line_no):
     if op in ("ORG","VAR","ARRAY","EQU"): return 0
     if op in ONE_BYTE: return 1
+    if op in IMMEDIATE_OPS: return 2
     if op in ADDRESS_OPS: return 3
     if op in ("RESB","RESW"): return number(operand)* (1 if op=="RESB" else 2)
     if op=="ALIGN": return 0
@@ -634,6 +649,11 @@ def assemble(source, mode, default_origin, var_origin=0x9000, source_path=None, 
         emitted = []
         if op in ONE_BYTE:
             emitted = [ONE_BYTE[op]]
+        elif op in IMMEDIATE_OPS:
+            value = number(operand, symbols, line_no)
+            if not 0 <= value <= 0xFF:
+                raise ValueError(f"LDI value '{operand}' out of byte range on line {line_no}")
+            emitted = [IMMEDIATE_OPS[op], value]
         elif op in ADDRESS_OPS:
             target = number(operand, symbols, line_no)
             if not 0 <= target <= 0xFFFF:
