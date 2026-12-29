@@ -2841,29 +2841,34 @@ class Backend:
             self.emit_heap_runtime_call('AVO_HEAP_INIT','HEAP_INIT')
             self.lines=saved_lines
             self.lines[self.heap_init_anchor:self.heap_init_anchor]=init_lines
-        for lab,val in self.constants: self.label(lab); self.lines.append(f'    DB {val:02X}')
+        # Rewrite references to compiler-owned one-byte constants as true
+        # immediate loads, and omit only the pool entries that became unused.
+        # Other data labels (including relocation bytes and string literals)
+        # retain their original layout and semantics.
+        immediate_values = {lab.upper(): int(value) & 0xFF for lab, value in self.constants}
+        rewritten = []
+        immediate_labels = set()
+        for raw in self.lines:
+            parts = raw.strip().split()
+            if (len(parts) == 2 and parts[0].upper() in ('LDA', 'LDB')
+                    and parts[1].upper() in immediate_values):
+                register = 'A' if parts[0].upper() == 'LDA' else 'B'
+                immediate_labels.add(parts[1].upper())
+                rewritten.append(f'    LDI {register}, {immediate_values[parts[1].upper()]:02X}')
+            else:
+                rewritten.append(raw)
+        self.lines = rewritten
+
+        for lab,val in self.constants:
+            if lab.upper() not in immediate_labels:
+                self.label(lab); self.lines.append(f'    DB {val:02X}')
         for lo,hi,_target in self.string_pointer_literals:
             self.label(lo); self.lines.append('    DB 00')
             self.label(hi); self.lines.append('    DB 00')
         for lab,data in self.string_literals:
             self.label(lab)
             for value in data: self.lines.append(f'    DB {value:02X}')
-
-        # AVO-8 immediate loads avoid a ROM data read for compiler-generated
-        # byte constants. Keep the constant pool itself intact: labels may be
-        # referenced by diagnostics or future relocation passes, while these
-        # substitutions preserve the exact A/B register value.
-        immediate_values = {lab.upper(): int(value) & 0xFF for lab, value in self.constants}
-        rewritten = []
-        for raw in self.lines:
-            parts = raw.strip().split()
-            if (len(parts) == 2 and parts[0].upper() in ('LDA', 'LDB')
-                    and parts[1].upper() in immediate_values):
-                register = 'A' if parts[0].upper() == 'LDA' else 'B'
-                rewritten.append(f'    LDI {register}, {immediate_values[parts[1].upper()]:02X}')
-            else:
-                rewritten.append(raw)
-        return rewritten
+        return self.lines
 
 
 def collect_debug_symbols(backend):
@@ -2991,11 +2996,11 @@ def read_hex(path):
                 if a in mem and mem[a]!=v: raise CompileError(f'конфликт HEX по адресу {a:04X}')
                 mem[a]=v
     return mem
-
 def write_hex(mem,path):
     out=[]; keys=sorted(mem); i=0
     while i<len(keys):
-        start=keys[i]; chunk=[mem[start]]; i+=1        while i<len(keys) and keys[i]==start+len(chunk) and len(chunk)<16: chunk.append(mem[keys[i]]); i+=1
+        start=keys[i]; chunk=[mem[start]]; i+=1
+        while i<len(keys) and keys[i]==start+len(chunk) and len(chunk)<16: chunk.append(mem[keys[i]]); i+=1
         rec=bytes([len(chunk),start>>8,start&255,0,*chunk]); chk=(-sum(rec))&255
         out.append(':'+ (rec+bytes([chk])).hex().upper())
     out.append(':00000001FF'); path.write_text('\n'.join(out)+'\n')
