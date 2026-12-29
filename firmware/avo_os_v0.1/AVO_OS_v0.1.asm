@@ -395,6 +395,8 @@ VAR DST_LO
 VAR SUM
 VAR SEARCH_VALUE
 VAR W_REMAIN
+VAR CURSOR
+VAR ESC_STATE
 
 BOOT:
     LDI A, 00
@@ -558,6 +560,8 @@ BOOT:
 PROMPT:
     LDI A, 00
     STA LINE_LEN
+    STA CURSOR
+    STA ESC_STATE
     LDI A, 3E
     STA UART_TX
     LDI A, 20
@@ -569,6 +573,16 @@ INPUT_POLL:
     SUB
     JZ INPUT_POLL
     STA CHAR
+    LDA ESC_STATE
+    LDB ZERO
+    SUB
+    JZ NORMAL_INPUT
+    JMP ESC_PROCESS
+NORMAL_INPUT:
+    LDA CHAR
+    LDI B, 1B
+    SUB
+    JZ ESC_START
     ; Consume a pending LF first; any other byte cancels stale CR state.
     LDA CHAR
     LDB LF
@@ -589,6 +603,28 @@ INPUT_POLL:
     SUB
     JZ BACKSPACE
 
+    ; If the cursor was moved, return it to end before accepting appended text.
+    LDA CURSOR
+    LDB LINE_LEN
+    SUB
+    JZ CURSOR_AT_END
+    JMP CURSOR_TO_END
+CURSOR_TO_END:
+    LDA CURSOR
+    LDB LINE_LEN
+    SUB
+    JZ CURSOR_AT_END
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 43
+    STA UART_TX
+    LDA CURSOR
+    INC
+    STA CURSOR
+    JMP CURSOR_TO_END
+CURSOR_AT_END:
     ; Ignore new bytes once the 40-byte line buffer is full.
     LDA LINE_LEN
     LDB MAX_LEN
@@ -612,6 +648,10 @@ CHAR_STORED:
     LDB ONE
     ADD
     STA LINE_LEN
+    LDA CURSOR
+    LDB ONE
+    ADD
+    STA CURSOR
     JMP INPUT_POLL
 
 BACKSPACE:
@@ -630,6 +670,121 @@ BACKSPACE:
     LDI A, 08
     STA UART_TX
     JMP INPUT_POLL
+
+
+; ANSI cursor navigation (CSI D/C/H/F and CSI 3~ is reserved for Delete).
+ESC_START:
+    LDI A, 01
+    STA ESC_STATE
+    JMP INPUT_POLL
+ESC_PROCESS:
+    LDA ESC_STATE
+    LDI B, 01
+    SUB
+    JZ ESC_EXPECT_BRACKET
+    LDA ESC_STATE
+    LDI B, 02
+    SUB
+    JZ ESC_EXPECT_COMMAND
+    ; Consume the final byte of an unsupported escape sequence.
+    LDI A, 00
+    STA ESC_STATE
+    JMP INPUT_POLL
+ESC_EXPECT_BRACKET:
+    LDA CHAR
+    LDI B, 5B
+    SUB
+    JZ ESC_BRACKET_OK
+    LDI A, 00
+    STA ESC_STATE
+    JMP INPUT_POLL
+ESC_BRACKET_OK:
+    LDI A, 02
+    STA ESC_STATE
+    JMP INPUT_POLL
+ESC_EXPECT_COMMAND:
+    LDI A, 00
+    STA ESC_STATE
+    LDA CHAR
+    LDI B, 44
+    SUB
+    JZ EDIT_LEFT
+    LDA CHAR
+    LDI B, 43
+    SUB
+    JZ EDIT_RIGHT
+    LDA CHAR
+    LDI B, 48
+    SUB
+    JZ EDIT_HOME
+    LDA CHAR
+    LDI B, 46
+    SUB
+    JZ EDIT_END
+    ; CSI 3~ (Delete) is recognized but deferred to the next editor increment.
+    JMP INPUT_POLL
+EDIT_LEFT:
+    LDA CURSOR
+    LDB ZERO
+    SUB
+    JZ INPUT_POLL
+    LDA CURSOR
+    DEC
+    STA CURSOR
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 44
+    STA UART_TX
+    JMP INPUT_POLL
+EDIT_RIGHT:
+    LDA CURSOR
+    LDB LINE_LEN
+    SUB
+    JZ INPUT_POLL
+    LDA CURSOR
+    INC
+    STA CURSOR
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 43
+    STA UART_TX
+    JMP INPUT_POLL
+EDIT_HOME:
+EDIT_HOME_LOOP:
+    LDA CURSOR
+    LDB ZERO
+    SUB
+    JZ INPUT_POLL
+    LDA CURSOR
+    DEC
+    STA CURSOR
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 44
+    STA UART_TX
+    JMP EDIT_HOME_LOOP
+EDIT_END:
+EDIT_END_LOOP:
+    LDA CURSOR
+    LDB LINE_LEN
+    SUB
+    JZ INPUT_POLL
+    LDA CURSOR
+    INC
+    STA CURSOR
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 43
+    STA UART_TX
+    JMP EDIT_END_LOOP
 
 HANDLE_CR:
     LDI A, 01
