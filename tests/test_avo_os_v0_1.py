@@ -37,7 +37,13 @@ def main():
 
     def send(payload):
         cpu.rx.extend(payload)
-        return drain()
+        data = drain()
+        if cpu.m[0x9AB0] != 0x80 or cpu.m[0x9AB3] != 0xC0:
+            raise AssertionError(
+                f"editor trampoline changed after {payload!r}: "
+                f"{bytes(cpu.m[0x9AB0:0x9AB6]).hex()}"
+            )
+        return data
 
     out = send(b"HELP\r\n")
     check(b"HELP VER CLS D R P W F C K S G TA TD" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
