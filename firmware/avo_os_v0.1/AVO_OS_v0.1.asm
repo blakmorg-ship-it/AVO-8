@@ -4,6 +4,40 @@
 ; Backspace accepts 08 and 7F. PuTTY ANSI clear-screen sequence supported.
 
 CPU_FREQ_HZ EQU 50000d
+
+; Convert one buffered ASCII hex digit to a numeric nibble.
+; POS is a fixed LINEBUF offset; TARGET receives 00-0F.
+MACRO PARSE_HEX_NIBBLE, POS, TARGET
+    LDA LINEBUF+\\POS
+    LDB ASCII_ZERO
+    SUB
+    JN %%LETTER
+    LDB TEN
+    SUB
+    JN %%DIGIT_OK
+    JMP BAD_HEX
+%%DIGIT_OK:
+    LDA LINEBUF+\\POS
+    LDB ASCII_ZERO
+    SUB
+    STA \\TARGET
+    JMP %%DONE
+%%LETTER:
+    LDA LINEBUF+\\POS
+    LDB ASCII_A
+    SUB
+    JN BAD_HEX
+    LDB SIX
+    SUB
+    JN %%LETTER_OK
+    JMP BAD_HEX
+%%LETTER_OK:
+    LDA LINEBUF+\\POS
+    LDB ASCII_37
+    SUB
+    STA \\TARGET
+%%DONE:
+ENDM
 UART_RX EQU 9FFD
 UART_TX EQU 9FFF
 BUF_LO EQU 02
@@ -17,6 +51,12 @@ VAR CHAR
 VAR LINE_LEN
 ARRAY LINEBUF, 28
 VAR SKIP_LF
+VAR NIB_A
+VAR NIB_B
+VAR TMP
+VAR PTR_HI
+VAR PTR_LO
+VAR VALUE
 
 BOOT:
     LDI A, 00
@@ -35,6 +75,19 @@ BOOT:
     STA 9A14
     LDA INPUT_RETURN+1
     STA 9A15
+
+    ; Dedicated RAM write trampoline for POKE (returns to POKE_DONE).
+    LDI A, 60
+    STA 9A30
+    LDI A, 00
+    STA 9A31
+    STA 9A32
+    LDI A, C0
+    STA 9A33
+    LDA POKE_RETURN
+    STA 9A34
+    LDA POKE_RETURN+1
+    STA 9A35
 
     LDI A, 0D
     STA UART_TX
@@ -180,12 +233,119 @@ DISPATCH:
     LDB FOUR
     SUB
     JZ CHECK_HELP
+    ; POKE syntax: P 8000 FF (uppercase hexadecimal).
+    LDA LINE_LEN
+    LDB NINE
+    SUB
+    JZ CHECK_POKE
     ; VER / CLS
     LDA LINE_LEN
     LDB THREE
     SUB
     JZ CHECK_THREE
     JMP UNKNOWN
+
+CHECK_POKE:
+    LDA LINEBUF
+    LDB P_CHAR
+    SUB
+    JZ POKE_CMD
+    JMP UNKNOWN
+
+POKE_CMD:
+    LDA LINEBUF+1
+    LDB SPACE
+    SUB
+    JZ POKE_PARSE
+    JMP BAD_HEX
+POKE_PARSE:
+    PARSE_HEX_NIBBLE 2, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 3, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_HI
+
+    PARSE_HEX_NIBBLE 4, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 5, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_LO
+
+    LDA LINEBUF+6
+    LDB SPACE
+    SUB
+    JZ POKE_VALUE
+    JMP BAD_HEX
+POKE_VALUE:
+    PARSE_HEX_NIBBLE 7, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 8, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA VALUE
+
+    LDA PTR_LO
+    STA 9A31
+    LDA PTR_HI
+    STA 9A32
+    LDA VALUE
+    JMP 9A30
+
+POKE_DONE:
+    LDA OK_TEXT
+    STA UART_TX
+    LDA OK_TEXT+1
+    STA UART_TX
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
+
+BAD_HEX:
+    LDA ERROR_TEXT
+    STA UART_TX
+    LDA ERROR_TEXT+1
+    STA UART_TX
+    LDA ERROR_TEXT+2
+    STA UART_TX
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
 
 CHECK_SHORT:
     LDA LINEBUF
@@ -359,6 +519,13 @@ UNKNOWN:
     JMP PROMPT
 
 ZERO: DB 00
+NINE: DB 09
+TEN: DB 0A
+SIX: DB 06
+SPACE: DB 20
+ASCII_ZERO: DB 30
+ASCII_A: DB 41
+ASCII_37: DB 37
 ONE: DB 01
 THREE: DB 03
 FOUR: DB 04
@@ -376,7 +543,11 @@ R_CHAR: DB 52
 C_CHAR: DB 43
 S_CHAR: DB 53
 Q_CHAR: DB 3F
+P_CHAR: DB 50
 BANNER: DB "AVO-OS v0.1"
 HELP_TEXT: DB "HELP VER CLS"
 UNKNOWN_TEXT: DB "Unknown"
+OK_TEXT: DB "OK"
+ERROR_TEXT: DB "Err"
 INPUT_RETURN: DW CHAR_STORED
+POKE_RETURN: DW POKE_DONE
