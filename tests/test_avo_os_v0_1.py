@@ -43,6 +43,11 @@ def main():
     check(b"HELP VER CLS" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
+    out = send(b"H\r")
+    check(b"HELP VER CLS" in out, "H help alias failed")
+    out = send(b"?\r")
+    check(b"HELP VER CLS" in out, "? help alias failed")
+
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after VER")
@@ -60,7 +65,7 @@ def main():
     check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
 
     print("PASS: boot banner and prompt")
-    print("PASS: HELP / VER / CLS")
+    print("PASS: HELP / H / ? / VER / CLS")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
