@@ -77,6 +77,15 @@ def main():
           "backspace did not keep line length and cursor synchronized")
     send(b"\r")
 
+    send(b"ABCD")
+    send(b"\x1b[D\x1b[D")
+    send(b"X")
+    check(bytes(cpu.m[0x9002:0x9007]) == b"ABXCD",
+          f"middle insertion did not shift line tail: {bytes(cpu.m[0x9002:0x9007])!r}")
+    check(cpu.m[variables["LINE_LEN"]] == 5 and cpu.m[variables["CURSOR"]] == 3,
+          "middle insertion did not update line length/cursor")
+    send(b"\r")
+
     out = send(b"P 8000 FF\r")
     check(b"OK" in out, f"POKE response missing: {out!r}; vars={bytes(cpu.m[0x902B:0x9031])!r}; buf={bytes(cpu.m[0x9002:0x900B])!r}; A={cpu.a:02X}; B={cpu.b:02X}")
     check(cpu.m[0x8000] == 0xFF, f"POKE did not write RAM: {cpu.m[0x8000]:02X}")
@@ -156,7 +165,7 @@ def main():
     print("PASS: HELP / H / ? / VER / CLS / memory commands")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
-    print("PASS: backspace editing")
+    print("PASS: backspace editing and middle insertion")
     print("PASS: hexadecimal POKE / READ / W / G / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
