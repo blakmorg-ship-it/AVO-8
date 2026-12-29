@@ -293,6 +293,7 @@ VAR PTR_HI
 VAR PTR_LO
 VAR VALUE
 VAR HEX_COUNT
+VAR COUNT
 
 BOOT:
     LDI A, 00
@@ -337,6 +338,19 @@ BOOT:
     STA 9A44
     LDA R_READ_RETURN+1
     STA 9A45
+
+    ; Dedicated indirect write trampoline for FILL.
+    LDI A, 60
+    STA 9A50
+    LDI A, 00
+    STA 9A51
+    STA 9A52
+    LDI A, C0
+    STA 9A53
+    LDA FILL_RETURN
+    STA 9A54
+    LDA FILL_RETURN+1
+    STA 9A55
 
     LDI A, 0D
     STA UART_TX
@@ -487,6 +501,11 @@ DISPATCH:
     LDI B, 06
     SUB
     JZ CHECK_READ
+    ; FILL syntax: F 8000 04 AA (address, count, byte).
+    LDA LINE_LEN
+    LDI B, 0C
+    SUB
+    JZ CHECK_FILL
     ; POKE syntax: P 8000 FF (uppercase hexadecimal).
     LDA LINE_LEN
     LDB NINE
@@ -581,6 +600,136 @@ R_HEX_DIV_DONE:
     STA NIB_A
     PRINT_HEX_NIBBLE NIB_A
     PRINT_HEX_NIBBLE NIB_B
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
+
+; FILL syntax: F 8000 04 AA (address, count, byte).
+CHECK_FILL:
+    LDA LINEBUF
+    LDB F_CHAR
+    SUB
+    JZ FILL_CMD
+    JMP UNKNOWN
+
+FILL_CMD:
+    LDA LINEBUF+1
+    LDB SPACE
+    SUB
+    JZ FILL_PARSE
+    JMP BAD_HEX
+FILL_PARSE:
+    PARSE_HEX_NIBBLE 2, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 3, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_HI
+    PARSE_HEX_NIBBLE 4, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 5, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_LO
+    LDA LINEBUF+6
+    LDB SPACE
+    SUB
+    JZ FILL_COUNT
+    JMP BAD_HEX
+FILL_COUNT:
+    PARSE_HEX_NIBBLE 7, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 8, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA COUNT
+    LDA LINEBUF+9
+    LDB SPACE
+    SUB
+    JZ FILL_VALUE
+    JMP BAD_HEX
+FILL_VALUE:
+    PARSE_HEX_NIBBLE 0A, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 0B, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA VALUE
+FILL_LOOP:
+    LDA COUNT
+    LDB ZERO
+    SUB
+    JZ FILL_DONE
+    LDA PTR_LO
+    STA 9A51
+    LDA PTR_HI
+    STA 9A52
+    LDA VALUE
+    JMP 9A50
+FILL_STORE_DONE:
+    LDA PTR_LO
+    LDI B, 01
+    ADD
+    STA PTR_LO
+    JZ FILL_INC_HIGH
+    JMP FILL_INC_DONE
+FILL_INC_HIGH:
+    LDA PTR_HI
+    INC
+    STA PTR_HI
+FILL_INC_DONE:
+    LDA COUNT
+    LDI B, 01
+    SUB
+    STA COUNT
+    JMP FILL_LOOP
+FILL_DONE:
+    LDA OK_TEXT
+    STA UART_TX
+    LDA OK_TEXT+1
+    STA UART_TX
     LDI A, 0D
     STA UART_TX
     LDI A, 0A
@@ -878,6 +1027,7 @@ L_CHAR: DB 4C
 P_CHAR: DB 50
 V_CHAR: DB 56
 R_CHAR: DB 52
+F_CHAR: DB 46
 C_CHAR: DB 43
 S_CHAR: DB 53
 Q_CHAR: DB 3F
@@ -888,4 +1038,5 @@ OK_TEXT: DB "OK"
 ERROR_TEXT: DB "Err"
 INPUT_RETURN: DW CHAR_STORED
 POKE_RETURN: DW POKE_DONE
+FILL_RETURN: DW FILL_STORE_DONE
 R_READ_RETURN: DW R_READ_DONE
