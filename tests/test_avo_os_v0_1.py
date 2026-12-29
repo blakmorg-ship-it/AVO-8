@@ -46,13 +46,13 @@ def main():
         return data
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, "H help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, "H help alias failed")
     out = send(b"?\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, "? help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, "? help alias failed")
 
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
@@ -90,7 +90,7 @@ def main():
               f"Down history length mismatch for {expected!r}")
 
     out = send(b"HEXX\x08\x08LP\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD" in out, "backspace editing did not restore HELP")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     send(b"ABCD")
@@ -162,7 +162,7 @@ def main():
           cpu.m[variables["TASK0_HI"]] == 0x81,
           "TA stored an incorrect task entry address")
 
-    out = send(b"TL\\r")
+    out = send(b"TL\r")
     check(b"0 ON 8100" in out, f"TL did not show active slot 0 and its address: {out!r}")
     check(b"1 OFF 0000" in out and b"2 OFF 0000" in out and b"3 OFF 0000" in out,
           f"TL did not show all inactive slots: {out!r}")
@@ -185,6 +185,40 @@ def main():
     out = send(b"TD 0\r")
     check(b"OK" in out, f"TD failed to disable task 0: {out!r}")
     check(cpu.m[variables["TASK0_ACTIVE"]] == 0, "TD did not clear task slot 0")
+    # Two independent tasks must both make progress during round-robin dispatch.
+    cpu.m[0x8200] = 0
+    cpu.m[0x8201] = 0
+    cpu.m[0x8100:0x810A] = [
+        0x80, 0x00, 0x82, 0xA0, 0x60, 0x00, 0x82,
+        0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF,
+    ]
+    cpu.m[0x8110:0x811A] = [
+        0x80, 0x01, 0x82, 0xA0, 0x60, 0x01, 0x82,
+        0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF,
+    ]
+    out = send(b"TA 0 8100\\r")
+    check(b"OK" in out, f"TA failed to register task 0 in two-task test: {out!r}")
+    out = send(b"TA 1 8110\\r")
+    check(b"OK" in out, f"TA failed to register task 1 in two-task test: {out!r}")
+    out = send(b"TL\\r")
+    check(b"0 ON 8100" in out and b"1 ON 8110" in out,
+          f"TL did not show both registered tasks: {out!r}")
+    # The scheduler's cursor starts at slot 0. Each task yields back to INPUT_POLL.
+    for slot, address, counter_addr in ((0, 0x8100, 0x8200), (1, 0x8110, 0x8201)):
+        result = cpu.run(start=cpu.pc, stop=address)
+        check(result == "STOP" and cpu.pc == address,
+              f"scheduler did not dispatch task {slot}: result={result}, pc={cpu.pc:04X}")
+        result = cpu.run(start=cpu.pc, stop=task_yield)
+        check(result == "STOP" and cpu.m[counter_addr] == 1,
+              f"task {slot} did not increment its own counter: {cpu.m[counter_addr]}")
+        result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
+        check(result == "STOP", f"task {slot} did not yield to input loop")
+    check(cpu.m[0x8200] == 1 and cpu.m[0x8201] == 1,
+          "two-task round-robin did not update both independent counters")
+    out = send(b"TD 1\\r")
+    check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 0,
+          f"TD did not disable second task: {out!r}")
+
     out = send(b"TA 4 8100\r")
     check(b"Err" in out, f"TA accepted out-of-range slot 4: {out!r}")
     out = send(b"TA 0 7FFF\r")
