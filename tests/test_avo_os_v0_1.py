@@ -40,13 +40,13 @@ def main():
         return drain()
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS R P F C K" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS R P F C K S" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
-    check(b"HELP VER CLS R P F C K" in out, "H help alias failed")
+    check(b"HELP VER CLS R P F C K S" in out, "H help alias failed")
     out = send(b"?\r")
-    check(b"HELP VER CLS R P F C K" in out, "? help alias failed")
+    check(b"HELP VER CLS R P F C K S" in out, "? help alias failed")
 
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
@@ -57,7 +57,7 @@ def main():
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after CLS")
 
     out = send(b"HEXX\x08\x08LP\r")
-    check(b"HELP VER CLS R P F C K" in out, "backspace editing did not restore HELP")
+    check(b"HELP VER CLS R P F C K S" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     out = send(b"P 8000 FF\r")
