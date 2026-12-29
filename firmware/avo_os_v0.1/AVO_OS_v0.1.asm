@@ -110,7 +110,7 @@ INPUT_POLL:
 
     ; Write CHAR to LINEBUF + LINE_LEN through the RAM trampoline.
     LDA LINE_LEN
-    LDB BUF_LO
+    LDI B, BUF_LO
     ADD
     STA 9A11
     LDI A, BUF_HI
