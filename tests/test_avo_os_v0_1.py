@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mycpu_assembler import assemble
+from mycpu_assembler import assemble, preprocess_macros
 from emu import CPU
 
 
@@ -21,6 +21,10 @@ def main():
         source, mode="rom", default_origin=0x0000, var_origin=0x9000,
         source_path=source_path,
     )
+    expanded = preprocess_macros(source)
+    print("POKE EXPANSION:")
+    start = expanded.find("POKE_CMD:")
+    print(expanded[start:start+2200])
     cpu = CPU(memory)
     idle = labels["INPUT_POLL"]
 
