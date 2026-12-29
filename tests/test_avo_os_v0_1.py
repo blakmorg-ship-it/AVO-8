@@ -66,6 +66,23 @@ def main():
     check(b"\x1b[2J\x1b[H" in out, "CLS ANSI sequence missing")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after CLS")
 
+    # Four-entry circular history: Up walks older commands, Down walks newer,
+    # and Down past the newest entry clears the recalled line.
+    send(b"VER\\r")
+    send(b"HELP\\r")
+    for expected in (b"HELP", b"VER", b"CLS", b"VER"):
+        out = send(b"\\x1b[A")
+        check(bytes(cpu.m[0x9002:0x9002 + len(expected)]) == expected,
+              f"Up history navigation expected {expected!r}, got {bytes(cpu.m[0x9002:0x902A])!r}")
+        check(cpu.m[variables["LINE_LEN"]] == len(expected),
+              f"Up history length mismatch for {expected!r}")
+    for expected in (b"CLS", b"VER", b"HELP", b""):
+        out = send(b"\\x1b[B")
+        check(bytes(cpu.m[0x9002:0x9002 + len(expected)]) == expected,
+              f"Down history navigation expected {expected!r}, got {bytes(cpu.m[0x9002:0x902A])!r}")
+        check(cpu.m[variables["LINE_LEN"]] == len(expected),
+              f"Down history length mismatch for {expected!r}")
+
     out = send(b"HEXX\x08\x08LP\r")
     check(b"HELP VER CLS R P W F C K S G" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
@@ -179,6 +196,7 @@ def main():
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / memory commands")
     print("PASS: CRLF is treated as one Enter")
+    print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace, middle insertion and Delete editing")
     print("PASS: hexadecimal POKE / READ / W / G / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
