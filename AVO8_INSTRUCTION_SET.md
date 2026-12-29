@@ -1,13 +1,13 @@
 # AVO-8 complete instruction set
 
-This document describes the existing AVO-8 hardware instruction encoding. The expanded assembler support does **not** require a schematic, wiring, decoder, or microcode change: every new mnemonic is a one-byte selection within the already defined 74181 ALU opcode range `A0`–`BF`.
+This document describes the AVO-8 hardware instruction encoding. The immediate-load instructions use the existing LDA/LDB instruction groups with the low opcode bit set; the 74181 ALU operation encodings remain `A0`–`BF`.
 
 ## Instruction counts
 
-- 9 existing non-ALU instructions.
+- 9 existing control/data instructions, plus 2 immediate-load instructions.
 - 16 arithmetic-mode ALU encodings (`M=0`).
 - 16 logical-mode ALU encodings (`M=1`).
-- 41 distinct opcode byte encodings in total.
+- 43 distinct opcode byte encodings in total.
 
 All ALU operations are one byte. They take operands from registers `A` and `B`, place the 8-bit result in `A`, and update the existing `Z` and `N` flags from that result. `B` is not modified. Address instructions remain three bytes; their 16-bit address is encoded low byte first.
 
@@ -19,11 +19,25 @@ All ALU operations are one byte. They take operands from registers `A` and `B`, 
 | `3A` | `MOV A,B` | `A ← B` | 1 |
 | `3F` | `MOV B,A` | `B ← A` | 1 |
 | `40` | `LDB address` | `B ← MEM[address]` | 3 |
+| `41` | `LDI B, byte` | `B ← immediate byte` | 2 |
 | `60` | `STA address` | `MEM[address] ← A` | 3 |
 | `80` | `LDA address` | `A ← MEM[address]` | 3 |
+| `81` | `LDI A, byte` | `A ← immediate byte` | 2 |
 | `C0` | `JMP address` | Unconditional jump | 3 |
 | `E1` | `JZ address` | Jump if `Z=1` | 3 |
 | `E4` | `JN address` | Jump if `N=1` | 3 |
+
+### Immediate loads
+
+`LDI` loads the next byte in the instruction stream directly into a register. Both comma and whitespace forms are accepted by the assembler:
+
+```asm
+LDI A, 2A     ; A = 0x2A
+LDI B 10      ; B = 0x10
+ADD           ; A = A + B
+```
+
+Unlike `LDA` / `LDB`, immediate loads are two bytes long and do not read an absolute address. They leave the `Z` and `N` flags unchanged. The assembler accounts for the extra operand byte when calculating labels and branch destinations.
 
 ## Arithmetic ALU instructions (`M=0`)
 
@@ -90,4 +104,4 @@ A5 FF A5 00 00 5A FF 5A A5 00 A5 00 FF 5A FF 5A
 
 ## Implementation boundary
 
-The assembler and instruction-level emulator now recognize the full `A0`–`BF` range. The language compiler continues to emit the subset needed by its current code generator; direct assembly can use all of the documented ALU functions. No new hardware opcode, extra memory cycle, register, flag, or circuit block is introduced by this assembler update.
+The assembler and instruction-level emulator recognize both immediate loads and the full `A0`–`BF` range. AVO Lang replaces compiler-generated loads from its one-byte constant pool with `LDI A` / `LDI B` where applicable. Direct assembly can use all documented ALU functions. The immediate loads use the existing LDA/LDB instruction groups with the low opcode bit set; no new register or flag is introduced.
