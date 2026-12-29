@@ -64,6 +64,9 @@ def main():
     check(b"OK" in out, f"POKE response missing: {out!r}; vars={bytes(cpu.m[0x902B:0x9031])!r}; buf={bytes(cpu.m[0x9002:0x900B])!r}; A={cpu.a:02X}; B={cpu.b:02X}")
     check(cpu.m[0x8000] == 0xFF, f"POKE did not write RAM: {cpu.m[0x8000]:02X}")
 
+    out = send(b"R 8000\r")
+    check(b"FF" in out, f"READ command returned wrong byte: {out!r}")
+
     out = send(b"P 8001 G0\r")
     check(b"Err" in out, f"invalid POKE hex was not rejected: {out!r}")
     check(cpu.m[0x8001] == 0x00, "invalid POKE unexpectedly modified RAM")
@@ -77,7 +80,7 @@ def main():
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
-    print("PASS: hexadecimal POKE and invalid-digit rejection")
+    print("PASS: hexadecimal POKE / READ and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
 
