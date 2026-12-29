@@ -196,12 +196,12 @@ def main():
         0x80, 0x01, 0x82, 0xA0, 0x60, 0x01, 0x82,
         0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF,
     ]
-    out = send(b"TA 0 8100\\r")
+    out = send(b"TA 0 8100\r")
     check(b"OK" in out, f"TA failed to register task 0 in two-task test: {out!r}")
-    out = send(b"TA 1 8110\\r")
+    out = send(b"TA 1 8110\r")
     check(b"OK" in out, f"TA failed to register task 1 in two-task test: {out!r}")
     cpu.m[variables["TASK_CURSOR"]] = 0
-    out = send(b"TL\\r")
+    out = send(b"TL\r")
     check(b"0 ON 8100" in out and b"1 ON 8110" in out,
           f"TL did not show both registered tasks: {out!r}")
     # The scheduler's cursor starts at slot 0. Each task yields back to INPUT_POLL.
@@ -216,7 +216,7 @@ def main():
         check(result == "STOP", f"task {slot} did not yield to input loop")
     check(cpu.m[0x8200] == 1 and cpu.m[0x8201] == 1,
           "two-task round-robin did not update both independent counters")
-    out = send(b"TD 1\\r")
+    out = send(b"TD 1\r")
     check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 0,
           f"TD did not disable second task: {out!r}")
 
