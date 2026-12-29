@@ -555,6 +555,15 @@ R_READ_DONE:
     STA VALUE
     LDI A, 00
     STA HEX_COUNT
+    ; Split off bit 7 first so signed N can safely detect underflow below 128.
+    LDA VALUE
+    LDI B, 80
+    SUB
+    JN R_HEX_LOW_HALF
+    STA VALUE
+    LDI A, 08
+    STA HEX_COUNT
+R_HEX_LOW_HALF:
 R_HEX_DIVIDE:
     LDA VALUE
     LDI B, 10
