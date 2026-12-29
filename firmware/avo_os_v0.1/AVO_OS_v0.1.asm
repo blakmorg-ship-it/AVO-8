@@ -82,14 +82,17 @@ INPUT_POLL:
     SUB
     JZ INPUT_POLL
     STA CHAR
-    LDA CHAR
-    LDB CR
-    SUB
-    JZ HANDLE_CR
+    ; Consume a pending LF first; any other byte cancels stale CR state.
     LDA CHAR
     LDB LF
     SUB
     JZ HANDLE_LF
+    LDI A, 00
+    STA SKIP_LF
+    LDA CHAR
+    LDB CR
+    SUB
+    JZ HANDLE_CR
     LDA CHAR
     LDB BS
     SUB
