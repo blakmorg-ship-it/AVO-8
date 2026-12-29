@@ -139,6 +139,140 @@ MACRO PARSE_HEX_NIBBLE, POS, TARGET
     JMP %%DONE
 %%DONE:
 ENDM
+
+; Print one 4-bit value as an uppercase hexadecimal ASCII digit.
+MACRO PRINT_HEX_NIBBLE, SOURCE
+    LDA \SOURCE
+    LDI B, 00
+    SUB
+    JZ %%VALUE_0
+    LDA \SOURCE
+    LDI B, 01
+    SUB
+    JZ %%VALUE_1
+    LDA \SOURCE
+    LDI B, 02
+    SUB
+    JZ %%VALUE_2
+    LDA \SOURCE
+    LDI B, 03
+    SUB
+    JZ %%VALUE_3
+    LDA \SOURCE
+    LDI B, 04
+    SUB
+    JZ %%VALUE_4
+    LDA \SOURCE
+    LDI B, 05
+    SUB
+    JZ %%VALUE_5
+    LDA \SOURCE
+    LDI B, 06
+    SUB
+    JZ %%VALUE_6
+    LDA \SOURCE
+    LDI B, 07
+    SUB
+    JZ %%VALUE_7
+    LDA \SOURCE
+    LDI B, 08
+    SUB
+    JZ %%VALUE_8
+    LDA \SOURCE
+    LDI B, 09
+    SUB
+    JZ %%VALUE_9
+    LDA \SOURCE
+    LDI B, 0A
+    SUB
+    JZ %%VALUE_A
+    LDA \SOURCE
+    LDI B, 0B
+    SUB
+    JZ %%VALUE_B
+    LDA \SOURCE
+    LDI B, 0C
+    SUB
+    JZ %%VALUE_C
+    LDA \SOURCE
+    LDI B, 0D
+    SUB
+    JZ %%VALUE_D
+    LDA \SOURCE
+    LDI B, 0E
+    SUB
+    JZ %%VALUE_E
+    LDA \SOURCE
+    LDI B, 0F
+    SUB
+    JZ %%VALUE_F
+    JMP BAD_HEX
+%%VALUE_0:
+    LDI A, 30
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_1:
+    LDI A, 31
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_2:
+    LDI A, 32
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_3:
+    LDI A, 33
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_4:
+    LDI A, 34
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_5:
+    LDI A, 35
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_6:
+    LDI A, 36
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_7:
+    LDI A, 37
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_8:
+    LDI A, 38
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_9:
+    LDI A, 39
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_A:
+    LDI A, 41
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_B:
+    LDI A, 42
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_C:
+    LDI A, 43
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_D:
+    LDI A, 44
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_E:
+    LDI A, 45
+    STA UART_TX
+    JMP %%DONE
+%%VALUE_F:
+    LDI A, 46
+    STA UART_TX
+    JMP %%DONE
+%%DONE:
+ENDM
 UART_RX EQU 9FFD
 UART_TX EQU 9FFF
 BUF_LO EQU 02
@@ -158,6 +292,7 @@ VAR TMP
 VAR PTR_HI
 VAR PTR_LO
 VAR VALUE
+VAR HEX_COUNT
 
 BOOT:
     LDI A, 00
@@ -189,6 +324,19 @@ BOOT:
     STA 9A34
     LDA POKE_RETURN+1
     STA 9A35
+
+    ; Dedicated indirect read trampoline for R (LDA [operand]; JMP R_READ_DONE).
+    LDI A, 80
+    STA 9A40
+    LDI A, 00
+    STA 9A41
+    STA 9A42
+    LDI A, C0
+    STA 9A43
+    LDA R_READ_RETURN
+    STA 9A44
+    LDA R_READ_RETURN+1
+    STA 9A45
 
     LDI A, 0D
     STA UART_TX
@@ -334,12 +482,98 @@ DISPATCH:
     LDB FOUR
     SUB
     JZ CHECK_HELP
+    ; R syntax: R 8000 (read one byte as hexadecimal).
+    LDA LINE_LEN
+    LDI B, 06
+    SUB
+    JZ CHECK_READ
     ; POKE syntax: P 8000 FF (uppercase hexadecimal).
     LDA LINE_LEN
     LDB NINE
     SUB
     JZ CHECK_POKE
     ; VER / CLS
+
+CHECK_READ:
+    LDA LINEBUF
+    LDB R_CHAR
+    SUB
+    JZ READ_CMD
+    JMP UNKNOWN
+
+READ_CMD:
+    LDA LINEBUF+1
+    LDB SPACE
+    SUB
+    JZ READ_PARSE
+    JMP BAD_HEX
+READ_PARSE:
+    PARSE_HEX_NIBBLE 2, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 3, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_HI
+    PARSE_HEX_NIBBLE 4, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 5, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_LO
+    LDA PTR_LO
+    STA 9A41
+    LDA PTR_HI
+    STA 9A42
+    JMP 9A40
+
+R_READ_DONE:
+    STA VALUE
+    LDI A, 00
+    STA HEX_COUNT
+R_HEX_DIVIDE:
+    LDA VALUE
+    LDI B, 10
+    SUB
+    JN R_HEX_DIV_DONE
+    STA VALUE
+    LDA HEX_COUNT
+    INC
+    STA HEX_COUNT
+    JMP R_HEX_DIVIDE
+R_HEX_DIV_DONE:
+    LDA VALUE
+    STA NIB_B
+    LDA HEX_COUNT
+    STA NIB_A
+    PRINT_HEX_NIBBLE NIB_A
+    PRINT_HEX_NIBBLE NIB_B
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
+
+; POKE syntax: P 8000 FF (uppercase hexadecimal).
     LDA LINE_LEN
     LDB THREE
     SUB
@@ -646,3 +880,4 @@ OK_TEXT: DB "OK"
 ERROR_TEXT: DB "Err"
 INPUT_RETURN: DW CHAR_STORED
 POKE_RETURN: DW POKE_DONE
+R_READ_RETURN: DW R_READ_DONE
