@@ -7,9 +7,9 @@
 - `comp.py` continues to use the same `assemble()` API. The new macro pass is
   therefore part of the existing compiler assembly stage; no compiler language
   semantics or machine-code generation rules were changed.
-- No AVO-8 opcode or hardware behavior changed. No assembler array indexing or
-  software indirect-addressing shim was added; those are deferred until the
-  planned hardware `LDI` and indirect addressing are available.
+- The MacroAssembler 0.4 milestone itself did not add indexed array operations
+  or an indirect-addressing shim. The later ISA update adds `LDI A` (`81`) and
+  `LDI B` (`41`); see `AVO8_INSTRUCTION_SET.md` for the current encoding.
 
 ## Rebuilt firmware profiles
 
