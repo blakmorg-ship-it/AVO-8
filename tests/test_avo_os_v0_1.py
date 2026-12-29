@@ -40,7 +40,7 @@ def main():
         return drain()
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS" in out, "HELP response missing")
+    check(b"HELP VER CLS" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"VER\r\n")
