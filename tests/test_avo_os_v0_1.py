@@ -72,6 +72,12 @@ def main():
         out = send(b"R 8000\r")
         check(value in out, f"READ failed for boundary value {value!r}: {out!r}")
 
+    out = send(b"F 8010 04 AA\r")
+    check(b"OK" in out, f"FILL response missing: {out!r}")
+    check(bytes(cpu.m[0x8010:0x8014]) == bytes([0xAA] * 4),
+          f"FILL wrote incorrect range: {bytes(cpu.m[0x8010:0x8014])!r}")
+    check(cpu.m[0x8014] == 0x00, "FILL wrote beyond requested count")
+
     out = send(b"P 8001 G0\r")
     check(b"Err" in out, f"invalid POKE hex was not rejected: {out!r}")
     check(cpu.m[0x8001] == 0x00, "invalid POKE unexpectedly modified RAM")
@@ -85,7 +91,7 @@ def main():
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
-    print("PASS: hexadecimal POKE / READ and invalid-digit rejection")
+    print("PASS: hexadecimal POKE / READ / FILL and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
 
