@@ -87,6 +87,11 @@ def main():
     out = send(b"K 8020 04\r")
     check(b"A8" in out, f"CHECKSUM returned wrong value for four AA bytes: {out!r}")
 
+    out = send(b"S 8020 04 AA\r")
+    check(b"Found 8020" in out, f"SEARCH did not report matching address: {out!r}")
+    out = send(b"S 8020 04 BB\r")
+    check(b"Not found" in out, f"SEARCH miss was not reported: {out!r}")
+
     out = send(b"P 8001 G0\r")
     check(b"Err" in out, f"invalid POKE hex was not rejected: {out!r}")
     check(cpu.m[0x8001] == 0x00, "invalid POKE unexpectedly modified RAM")
@@ -100,7 +105,7 @@ def main():
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
-    print("PASS: hexadecimal POKE / READ / FILL / COPY / CHECKSUM and invalid-digit rejection")
+    print("PASS: hexadecimal POKE / READ / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
 
