@@ -12,7 +12,7 @@ AVO Lang is a small Python-like compiled language for the custom 8-bit AVO-8 CPU
 - Arrays are no longer limited to 256 elements for dynamic indexing. Each array must still occupy one contiguous free SRAM interval; its maximum length is therefore the largest contiguous per-program RAM block after system/runtime reservations, not the sum of all disjoint free ranges.
 - Literal and constant-folded out-of-range indices are compile-time errors.
 - A dynamic out-of-range read returns zero; a dynamic out-of-range write is ignored. Both set the shared sticky per-run array/string bounds diagnostic byte at `0x93ED` to `1`. Program entry clears this status byte.
-- When at least one array uses a non-constant index, a shared ROM routine at `0x7500` calculates `base + index * element_size`. It is not linked into programs that do not need dynamic array addressing. The program uses a small private RAM read/write trampoline at `0x9A46–0x9A58` only when indirect byte access is required; no ISA instructions were added.
+- When at least one array uses a non-constant index, a shared ROM routine at `0x7500` calculates `base + index * element_size`. It is not linked into programs that do not need dynamic array addressing. The program uses a small private RAM read/write trampoline at `0x9A46–0x9A58` only when indirect byte access is required; no dedicated indexed-memory ISA instruction was needed for that helper.
 - Dynamic-array address scratch is reserved only for dynamic array indexing; the byte trampoline is reserved only when array, heap, or indirect ROM-string byte access requires it.
 - Added optional `alloc(size)` / `free(pointer)` for programs that call either function. The allocator operates only inside the current program's largest remaining contiguous SRAM interval. It uses two-byte block headers, first-fit allocation, splitting, and coalescing of adjacent free blocks. Programs that do not use the heap reserve no heap scratch or arena.
 - Added `string` variables as two-byte heap pointers, NUL-terminated ASCII content, ROM string literals, `strlen`, `strcmp`, `strcpy`, `strcat`, `free(string)`, UART output and checked 16-bit character indexing. ROM-only literal printing/comparison/length operations do not enable a heap.
@@ -22,9 +22,9 @@ The runtime address calculation is iterative, so access time increases with the 
 
 ## Complete AVO-8 assembler instruction set
 
-The bundled assembler now supports all 41 existing opcode encodings: the nine base instructions and all 32 74181 ALU functions (`A0`–`BF`). The original five ALU mnemonics retain their original bytes. This is software-only support for the existing CPU encoding; it does not require a circuit change. See [AVO8_INSTRUCTION_SET.md](AVO8_INSTRUCTION_SET.md) for the full table and the `examples/alu_all_ops.asm` smoke test.
+The bundled assembler now supports 43 opcode encodings: nine base/control instructions, `LDI A` (`81`), `LDI B` (`41`), and all 32 74181 ALU functions (`A0`–`BF`). `LDI` is two bytes total and loads its following byte directly into A or B; absolute `LDA` / `LDB` remain three bytes. The assembler and emulator account for the immediate operand when resolving labels and branches. See [AVO8_INSTRUCTION_SET.md](AVO8_INSTRUCTION_SET.md) for the full table and the `examples/alu_all_ops.asm` smoke test.
 
-The compiler's code generator still uses only the ALU operations it currently needs. The full instruction set is available when writing assembly directly with `mycpu_assembler.py`.
+The compiler emits `LDI A` / `LDI B` for compiler-generated one-byte constants where applicable, reducing ROM constant-pool reads. The full instruction set is also available when writing assembly directly with `mycpu_assembler.py`.
 
 ## Build the v0.13 test firmware
 
@@ -345,6 +345,5 @@ The AVO Lang compiler continues to call the same assembler API, so generated
 assembly is processed by the new assembler without changing the language
 backend. The current backend already emits optimized instruction sequences;
 wrapping those sequences in macros would not reduce machine code, so no
-unnecessary compiler rewrite was made. Array indexing in the assembler remains
-deferred until the planned hardware `LDI` and indirect addressing are added.
+unnecessary compiler rewrite was made. The later ISA update adds immediate `LDI A` / `LDI B` loads. These do not provide indirect addressing, so indexed-memory operations remain compiler-generated helper sequences rather than a single assembler instruction.
 Updated emulator-tested firmware profiles are in `build/macroassembler_04/`.
