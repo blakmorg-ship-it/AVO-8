@@ -57,7 +57,7 @@ def main():
     check(bytes(cpu.m[0x9002:0x9005]) == b"VER" and
           cpu.m[variables["LINE_LEN"]] == 3 and
           cpu.m[variables["CURSOR"]] == 3,
-          f"Up did not recall previous command: line={bytes(cpu.m[0x9002:0x9006])!r}")
+          f"Up did not recall previous command: line={bytes(cpu.m[0x9002:0x9006])!r}, len={cpu.m[variables['LINE_LEN']]}, cursor={cpu.m[variables['CURSOR']]}, hist_len={cpu.m[variables['HIST_LEN']]}, hist_count={cpu.m[variables['HIST_COUNT']]}, hist_slot={cpu.m[variables['HIST_SLOT']]}, task_cursor={cpu.m[variables['TASK_CURSOR']]})
     check(b"> VER" in out, f"history redraw did not show recalled command: {out!r}")
     out = send(b"\r")
     check(b"AVO-OS v0.1" in out, f"executing recalled VER failed: {out!r}")
