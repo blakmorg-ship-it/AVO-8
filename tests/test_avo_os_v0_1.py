@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Functional smoke tests for AVO-OS v0.1 using the repository AVO-8 emulator."""
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from mycpu_assembler import assemble
+from emu import CPU
+
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def main():
+    source_path = ROOT / "firmware/avo_os_v0.1/AVO_OS_v0.1.asm"
+    source = source_path.read_text(encoding="utf-8")
+    memory, labels, _variables, _initials, _listing = assemble(
+        source, mode="rom", default_origin=0x0000, var_origin=0x9000,
+        source_path=source_path,
+    )
+    cpu = CPU(memory)
+    idle = labels["INPUT_POLL"]
+
+    def drain():
+        result = cpu.run(start=cpu.pc, stop_on_idle=True, idle_pc=idle)
+        check(result == "IDLE", f"emulator did not return to input idle state: {result}")
+        data = bytes(cpu.output)
+        cpu.output.clear()
+        return data
+
+    boot = drain_from_reset(cpu, idle)
+    check(b"AVO-OS v0.1" in boot, "boot banner missing")
+    check(boot.endswith(b"> "), "boot prompt missing")
+
+    def send(payload):
+        cpu.rx.extend(payload)
+        return drain()
+
+    out = send(b"HELP\\r\\n")
+    check(b"HELP VER CLS" in out, "HELP response missing")
+    check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
+
+    out = send(b"VER\\r\\n")
+    check(b"AVO-OS v0.1" in out, "VER response missing")
+    check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after VER")
+
+    out = send(b"CLS\\r\\n")
+    check(b"\\x1b[2J\\x1b[H" in out, "CLS ANSI sequence missing")
+    check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after CLS")
+
+    out = send(b"HEXX\\x08\\x08LP\\r")
+    check(b"HELP VER CLS" in out, "backspace editing did not restore HELP")
+    check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
+
+    out = send(b"NOPE\\n")
+    check(b"Unknown" in out, "unknown command response missing")
+    check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
+
+    print("PASS: boot banner and prompt")
+    print("PASS: HELP / VER / CLS")
+    print("PASS: CRLF is treated as one Enter")
+    print("PASS: CR-only and LF-only Enter")
+    print("PASS: backspace editing")
+    print("PASS: unknown command")
+    print("AVO-OS v0.1 emulator smoke tests: 6/6 passed")
+
+
+def drain_from_reset(cpu, idle):
+    result = cpu.run(start=0x0000, stop_on_idle=True, idle_pc=idle)
+    if result != "IDLE":
+        raise AssertionError(f"boot did not reach input loop: {result}")
+    data = bytes(cpu.output)
+    cpu.output.clear()
+    return data
+
+
+if __name__ == "__main__":
+    main()
