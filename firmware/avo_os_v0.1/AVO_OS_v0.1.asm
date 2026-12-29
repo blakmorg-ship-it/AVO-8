@@ -338,6 +338,13 @@ BOOT:
     LDI A, 00
     STA SKIP_LF
 
+    ; Execution trampoline: JMP [9A21:9A22].
+    LDI A, C0
+    STA 9A20
+    LDI A, 00
+    STA 9A21
+    STA 9A22
+
     ; RAM trampoline at 9A10: STA [9A11:9A12] ; JMP INPUT_POLL
     LDI A, 60
     STA 9A10
@@ -618,7 +625,56 @@ CHECK_READ:
     LDB R_CHAR
     SUB
     JZ READ_CMD
+    LDA LINEBUF
+    LDB G_CHAR
+    SUB
+    JZ RUN_CMD
     JMP UNKNOWN
+
+RUN_CMD:
+    LDA LINEBUF+1
+    LDB SPACE
+    SUB
+    JZ RUN_PARSE
+    JMP BAD_HEX
+RUN_PARSE:
+    PARSE_HEX_NIBBLE 2, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 3, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_HI
+    PARSE_HEX_NIBBLE 4, NIB_A
+    LDA NIB_A
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    MOV B,A
+    ADD
+    STA TMP
+    PARSE_HEX_NIBBLE 5, NIB_B
+    LDA TMP
+    LDB NIB_B
+    ADD
+    STA PTR_LO
+    LDA PTR_LO
+    STA 9A21
+    LDA PTR_HI
+    STA 9A22
+    JMP 9A20
 
 READ_CMD:
     LDA LINEBUF+1
@@ -1604,6 +1660,7 @@ L_CHAR: DB 4C
 P_CHAR: DB 50
 V_CHAR: DB 56
 R_CHAR: DB 52
+G_CHAR: DB 47
 F_CHAR: DB 46
 K_CHAR: DB 4B
 S_CHAR: DB 53
