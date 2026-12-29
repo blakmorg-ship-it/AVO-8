@@ -84,6 +84,9 @@ def main():
           f"COPY wrote incorrect range: {bytes(cpu.m[0x8020:0x8024])!r}")
     check(cpu.m[0x8024] == 0x00, "COPY wrote beyond requested count")
 
+    out = send(b"K 8020 04\r")
+    check(b"A8" in out, f"CHECKSUM returned wrong value for four AA bytes: {out!r}")
+
     out = send(b"P 8001 G0\r")
     check(b"Err" in out, f"invalid POKE hex was not rejected: {out!r}")
     check(cpu.m[0x8001] == 0x00, "invalid POKE unexpectedly modified RAM")
@@ -97,7 +100,7 @@ def main():
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
-    print("PASS: hexadecimal POKE / READ / FILL / COPY and invalid-digit rejection")
+    print("PASS: hexadecimal POKE / READ / FILL / COPY / CHECKSUM and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
 
