@@ -52,6 +52,16 @@ def main():
     check(b"AVO-OS v0.1" in out, "VER response missing")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after VER")
 
+    out = send(b"\x1b[A")
+    hist_start = variables["HISTORY"]
+    check(bytes(cpu.m[0x9002:0x9005]) == b"VER" and
+          cpu.m[variables["LINE_LEN"]] == 3 and
+          cpu.m[variables["CURSOR"]] == 3,
+          f"Up did not recall previous command: line={bytes(cpu.m[0x9002:0x9006])!r}")
+    check(b"> VER" in out, f"history redraw did not show recalled command: {out!r}")
+    out = send(b"\r")
+    check(b"AVO-OS v0.1" in out, f"executing recalled VER failed: {out!r}")
+
     out = send(b"CLS\r\n")
     check(b"\x1b[2J\x1b[H" in out, "CLS ANSI sequence missing")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after CLS")
