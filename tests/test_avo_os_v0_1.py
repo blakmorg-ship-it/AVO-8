@@ -184,6 +184,8 @@ def main():
     check(b"Err" in out, f"TA accepted out-of-range slot 4: {out!r}")
     out = send(b"TA 0 7FFF\r")
     check(b"Err" in out, f"TA accepted a non-RAM entry point: {out!r}")
+    out = send(b"TA 0 9FFD\r")
+    check(b"Err" in out, f"TA accepted the UART/MMIO address range: {out!r}")
 
     for value in (b"80", b"7F", b"00"):
         send(b"P 8000 " + value + b"\r")
