@@ -1,0 +1,125 @@
+; AVO-OS v0.1 — UART shell bootstrap
+; Separate experimental ROM image. Does not replace Monitor Plus.
+; UART RX: 9FFD (zero = no byte); UART TX: 9FFF.
+; Backspace accepts both 08 and 7F.
+
+CPU_FREQ_HZ EQU 50000
+UART_RX EQU 9FFD
+UART_TX EQU 9FFF
+
+ORG 0000
+    JMP BOOT
+
+ORG 1000
+VAR CHAR
+VAR LINE_LEN
+
+BOOT:
+    LDI A, 00
+    STA LINE_LEN
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    LDA BANNER
+    STA UART_TX
+    LDA BANNER+1
+    STA UART_TX
+    LDA BANNER+2
+    STA UART_TX
+    LDA BANNER+3
+    STA UART_TX
+    LDA BANNER+4
+    STA UART_TX
+    LDA BANNER+5
+    STA UART_TX
+    LDA BANNER+6
+    STA UART_TX
+    LDA BANNER+7
+    STA UART_TX
+    LDA BANNER+8
+    STA UART_TX
+    LDA BANNER+9
+    STA UART_TX
+    LDA BANNER+10
+    STA UART_TX
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
+
+PROMPT:
+    LDI A, 00
+    STA LINE_LEN
+    LDI A, 3E
+    STA UART_TX
+    LDI A, 20
+    STA UART_TX
+
+INPUT_POLL:
+    LDA UART_RX
+    LDB ZERO
+    SUB
+    JZ INPUT_POLL
+    STA CHAR
+    LDA CHAR
+    LDB CR
+    SUB
+    JZ LINE_ENTER
+    LDA CHAR
+    LDB LF
+    SUB
+    JZ LINE_ENTER
+    LDA CHAR
+    LDB BS
+    SUB
+    JZ BACKSPACE
+    LDA CHAR
+    LDB DEL
+    SUB
+    JZ BACKSPACE
+    LDA LINE_LEN
+    LDB MAX_LEN
+    SUB
+    JZ INPUT_POLL
+    LDA CHAR
+    STA UART_TX
+    LDA LINE_LEN
+    LDB ONE
+    ADD
+    STA LINE_LEN
+    JMP INPUT_POLL
+
+BACKSPACE:
+    LDA LINE_LEN
+    LDB ZERO
+    SUB
+    JZ INPUT_POLL
+    LDA LINE_LEN
+    LDB ONE
+    SUB
+    STA LINE_LEN
+    LDI A, 08
+    STA UART_TX
+    LDI A, 20
+    STA UART_TX
+    LDI A, 08
+    STA UART_TX
+    JMP INPUT_POLL
+
+LINE_ENTER:
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+    JMP PROMPT
+
+ZERO: DB 00
+ONE: DB 01
+CR: DB 0D
+LF: DB 0A
+BS: DB 08
+DEL: DB 7F
+MAX_LEN: DB 28
+BANNER: DB "AVO-OS v0.1"
