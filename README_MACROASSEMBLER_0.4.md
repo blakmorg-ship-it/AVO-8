@@ -3,9 +3,7 @@
 Backward-compatible update to `mycpu_assembler.py`. The assembler now has
 file inclusion and parameterized user macros. Existing instructions, `IFZ` /
 `IFN`, `WHILEZ` / `WHILEN`, `FOR`, `VAR`, `ARRAY`, and compiler output remain
-supported. No AVO-8 hardware instructions were changed; no assembler-level
-indexed array access was added while the hardware `LDI` / indirect-addressing
-work is pending.
+supported. No AVO-8 hardware instructions were changed in the MacroAssembler 0.4 milestone. A later ISA update added immediate `LDI A` / `LDI B` loads; indexed array access still requires indirect addressing, which remains a separate hardware limitation.
 
 ## INCLUDE
 
