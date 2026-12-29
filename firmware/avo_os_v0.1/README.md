@@ -15,17 +15,17 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 - RAM-backed 40-byte line buffer.
 - CR/LF line termination.
 - Backspace handling for both `0x08` and `0x7F`.
-- Commands: `HELP`/`H`/`?`, `VER`, `CLS`, `P` (write one byte, e.g. `P 8000 FF`), `R` (read one byte, e.g. `R 8000`), `F` (fill a range, e.g. `F 8000 10 FF`), `C` (copy a range, e.g. `C 8000 9000 10`), `K` (8-bit range checksum, e.g. `K 8000 10`), `S` (search a range, e.g. `S 8000 10 FF`), and `G` (execute a RAM program, e.g. `G 8000`).
+- Commands: `HELP`/`H`/`?`, `VER`, `CLS`, `P` (write one byte, e.g. `P 8000 FF`), `W` (write 1–10 bytes in one line, e.g. `W 8000 04 AA BB CC DD`), `R (read one byte, e.g. `R 8000`), `F` (fill a range, e.g. `F 8000 10 FF`), `C` (copy a range, e.g. `C 8000 9000 10`), `K` (8-bit range checksum, e.g. `K 8000 10`), `S` (search a range, e.g. `S 8000 10 FF`), and `G` (execute a RAM program, e.g. `G 8000`).
 - POKE accepts four hexadecimal address digits and two hexadecimal data digits, uppercase `0-9`/`A-F`.
 
 ## Not implemented yet
 - Full cursor navigation and ANSI line redraw.
 - Date/time entry, clock display, and CLOCK task.
 - Cooperative scheduler.
-- Remaining Monitor Plus command: block write `W` (current `P` writes one byte).
+- `W` block write is implemented; it accepts 1–10 data bytes per command because the input line buffer is 40 bytes. The hexadecimal byte count must match the supplied data exactly.
 
 ## Timing
 The CPU frequency constant is configuration metadata at this stage; it does not generate a timer. Without a confirmed hardware timer, software timekeeping will require calibration and will be approximate, especially during blocking commands.
 
 ## Validation status
-The base shell (`HELP`, `VER`, `CLS`, input editing) was confirmed working on physical AVO-8 by the user. The memory commands `P`, `R`, `F`, `C`, `K`, `S`, and `G` pass the repository emulator smoke tests, including invalid hex rejection, byte-boundary formatting, bounded fill/copy, checksum, search, and execution of a RAM test program. These new memory commands are not yet hardware-verified.
+The base shell (`HELP`, `VER`, `CLS`, input editing) was confirmed working on physical AVO-8 by the user. The memory commands `P`, `W`, `R`, `F`, `C`, `K`, `S`, and `G` pass the repository emulator smoke tests, including invalid hex rejection, byte-boundary formatting, bounded fill/copy, checksum, search, block writes of 1 and 10 bytes, rejection of malformed/oversized block writes, and execution of a RAM test program. These new memory commands are not yet hardware-verified.
