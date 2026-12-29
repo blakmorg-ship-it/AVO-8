@@ -99,6 +99,13 @@ class CPU:
             if op == 0x3F:
                 self.b = self.a
                 continue
+            if op in (0x41, 0x81):
+                immediate = self.byte()
+                if op == 0x41:
+                    self.b = immediate
+                else:
+                    self.a = immediate
+                continue
             if op in (0x40, 0x60, 0x80, 0xC0, 0xE1, 0xE4):
                 addr = self.word()
                 if op == 0x40:
