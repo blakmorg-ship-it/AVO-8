@@ -141,6 +141,8 @@ def main():
         0x60, 0x00, 0x82,  # STA 8200
         0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF,
     ]
+    check(cpu.m[0x9AB0] == 0x80 and cpu.m[0x9AB3] == 0xC0,
+          f"editor read trampoline corrupted before TA: {bytes(cpu.m[0x9AB0:0x9AB6]).hex()}")
     try:
         out = send(b"TA 0 8100\r")
     except Exception as exc:
