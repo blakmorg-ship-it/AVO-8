@@ -655,6 +655,26 @@ CHAR_STORED:
     JMP INPUT_POLL
 
 BACKSPACE:
+    ; Backspace currently removes the final character; normalize cursor to EOL.
+    LDA CURSOR
+    LDB LINE_LEN
+    SUB
+    JZ BACKSPACE_AT_END
+BACKSPACE_MOVE_END:
+    LDI A, 1B
+    STA UART_TX
+    LDI A, 5B
+    STA UART_TX
+    LDI A, 43
+    STA UART_TX
+    LDA CURSOR
+    INC
+    STA CURSOR
+    LDA CURSOR
+    LDB LINE_LEN
+    SUB
+    JNZ BACKSPACE_MOVE_END
+BACKSPACE_AT_END:
     LDA LINE_LEN
     LDB ZERO
     SUB
@@ -663,6 +683,9 @@ BACKSPACE:
     LDB ONE
     SUB
     STA LINE_LEN
+    LDA CURSOR
+    DEC
+    STA CURSOR
     LDI A, 08
     STA UART_TX
     LDI A, 20
