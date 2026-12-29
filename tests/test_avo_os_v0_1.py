@@ -64,7 +64,7 @@ def main():
     check(cpu.m[variables["CURSOR"]] == 4, "cursor did not follow typed characters")
     out = send(b"\x1b[D")
     check(cpu.m[variables["CURSOR"]] == 3 and b"\x1b[D" in out,
-          f"left-arrow cursor navigation failed: cursor={cpu.m[labels['CURSOR']]}, output={out!r}")
+          f"left-arrow cursor navigation failed: cursor={cpu.m[variables['CURSOR']]}, output={out!r}")
     send(b"\x1b[H")
     check(cpu.m[variables["CURSOR"]] == 0, "Home did not move cursor to start")
     send(b"\x1b[F")
