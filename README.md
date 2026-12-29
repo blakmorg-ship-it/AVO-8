@@ -31,3 +31,8 @@ Prebuilt MacroAssembler 0.4 firmware profiles, maps, and Monitor Plus load comma
 ## Hardware status
 
 The current software targets the existing AVO-8 instruction set. It does not add assembler-level indexed array access or assume future `LDI` / indirect-addressing hardware. Physical hardware validation must be performed on the actual AVO-8 board; the included validation report distinguishes emulator tests from hardware tests.
+
+
+## Recent ISA update: immediate loads
+
+The AVO-8 ISA includes `LDI A, byte` (`81`) and `LDI B, byte` (`41`). Each instruction is two bytes total (opcode followed by the immediate byte), unlike the three-byte absolute-memory `LDA` and `LDB`. The assembler, instruction-level emulator, and AVO Lang constant-load code generation support these instructions. See [AVO8_INSTRUCTION_SET.md](AVO8_INSTRUCTION_SET.md) for the encoding table and examples.
