@@ -40,13 +40,13 @@ def main():
         return drain()
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS R P F C K S G" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS R P W F C K S G" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
-    check(b"HELP VER CLS R P F C K S G" in out, "H help alias failed")
+    check(b"HELP VER CLS R P W F C K S G" in out, "H help alias failed")
     out = send(b"?\r")
-    check(b"HELP VER CLS R P F C K S G" in out, "? help alias failed")
+    check(b"HELP VER CLS R P W F C K S G" in out, "? help alias failed")
 
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
@@ -57,7 +57,7 @@ def main():
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after CLS")
 
     out = send(b"HEXX\x08\x08LP\r")
-    check(b"HELP VER CLS R P F C K S G" in out, "backspace editing did not restore HELP")
+    check(b"HELP VER CLS R P W F C K S G" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     out = send(b"P 8000 FF\r")
@@ -71,6 +71,32 @@ def main():
         send(b"P 8000 " + value + b"\r")
         out = send(b"R 8000\r")
         check(value in out, f"READ failed for boundary value {value!r}: {out!r}")
+
+    out = send(b"W 8030 04 11 22 33 44\r")
+    check(b"OK" in out, f"WRITE block response missing: {out!r}")
+    check(bytes(cpu.m[0x8030:0x8034]) == bytes([0x11, 0x22, 0x33, 0x44]),
+          f"WRITE block data mismatch: {bytes(cpu.m[0x8030:0x8034])!r}")
+    check(cpu.m[0x8034] == 0x00, "WRITE block modified byte after requested count")
+
+    max_payload = b"W 8040 0A " + b" ".join(f"{n:02X}".encode("ascii") for n in range(10)) + b"\r"
+    out = send(max_payload)
+    check(b"OK" in out, f"maximum 10-byte WRITE failed: {out!r}")
+    check(bytes(cpu.m[0x8040:0x804A]) == bytes(range(10)),
+          f"maximum WRITE data mismatch: {bytes(cpu.m[0x8040:0x804A])!r}")
+    check(cpu.m[0x804A] == 0x00, "maximum WRITE modified byte after requested count")
+
+    out = send(b"W 8050 02 AA\r")
+    check(b"Err" in out, f"short WRITE data was not rejected: {out!r}")
+    check(bytes(cpu.m[0x8050:0x8052]) == b"\x00\x00",
+          "short WRITE unexpectedly modified memory")
+
+    out = send(b"W 8050 01 G0\r")
+    check(b"Err" in out, f"invalid WRITE hex was not rejected: {out!r}")
+    check(cpu.m[0x8050] == 0x00, "invalid WRITE unexpectedly modified memory")
+
+    out = send(b"W 8050 0B 00 00 00 00 00 00 00 00 00 00\r")
+    check(b"Err" in out, f"WRITE count above 10 was not rejected: {out!r}")
+    check(cpu.m[0x8050] == 0x00, "oversized WRITE unexpectedly modified memory")
 
     prompt = labels["PROMPT"]
     cpu.m[0x8100:0x8108] = [
@@ -114,7 +140,7 @@ def main():
     print("PASS: CRLF is treated as one Enter")
     print("PASS: CR-only and LF-only Enter")
     print("PASS: backspace editing")
-    print("PASS: hexadecimal POKE / READ / G / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
+    print("PASS: hexadecimal POKE / READ / W / G / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
     print("PASS: unknown command")
     print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
 
