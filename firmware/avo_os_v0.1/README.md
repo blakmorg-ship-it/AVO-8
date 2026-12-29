@@ -18,7 +18,7 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 - ANSI cursor navigation: left/right arrows and Home/End; cursor position is tracked in RAM.
 - Four-entry circular command history: Up walks from the newest command toward older entries; Down walks back toward newer entries and clears the line after the newest entry. Each entry stores up to 40 characters. The history is volatile and is cleared on reboot.
 - Line editing: printable characters can be inserted at the cursor; the tail is shifted and redrawn. ANSI Delete (`CSI 3~`) removes the character at the cursor; Backspace removes the character before the cursor.
-- Commands: `HELP`/`H`/`?`, `VER`, `CLS`, `P` (write one byte, e.g. `P 8000 FF`), `W` (write 1–10 bytes in one line, e.g. `W 8000 04 AA BB CC DD`), `R (read one byte, e.g. `R 8000`), `F` (fill a range, e.g. `F 8000 10 FF`), `C` (copy a range, e.g. `C 8000 9000 10`), `K` (8-bit range checksum, e.g. `K 8000 10`), `S` (search a range, e.g. `S 8000 10 FF`), and `G` (execute a RAM program, e.g. `G 8000`).
+- Commands: `HELP`/`H`/`?`, `VER`, `CLS`, `D` (dump a byte range as hexadecimal, e.g. `D 8000 10`), `P` (write one byte, e.g. `P 8000 FF`), `W` (write 1–10 bytes in one line, e.g. `W 8000 04 AA BB CC DD`), `R (read one byte, e.g. `R 8000`), `F` (fill a range, e.g. `F 8000 10 FF`), `C` (copy a range, e.g. `C 8000 9000 10`), `K` (8-bit range checksum, e.g. `K 8000 10`), `S` (search a range, e.g. `S 8000 10 FF`), and `G` (execute a RAM program, e.g. `G 8000`).
 - POKE accepts four hexadecimal address digits and two hexadecimal data digits, uppercase `0-9`/`A-F`.
 
 ## Not implemented yet
@@ -26,6 +26,7 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 - Date/time entry, clock display, and CLOCK task.
 - Cooperative scheduler.
 - `W` block write is implemented; it accepts 1–10 data bytes per command because the input line buffer is 40 bytes. The hexadecimal byte count must match the supplied data exactly.
+- `D` memory dump reads the requested number of bytes from the supplied 16-bit address and prints each byte as two hexadecimal digits followed by a space. The count is an 8-bit hexadecimal value.
 
 ## Timing
 The CPU frequency constant is configuration metadata at this stage; it does not generate a timer. Without a confirmed hardware timer, software timekeeping will require calibration and will be approximate, especially during blocking commands.
