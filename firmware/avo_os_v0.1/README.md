@@ -15,11 +15,12 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 - RAM-backed 40-byte line buffer.
 - CR/LF line termination.
 - Backspace handling for both `0x08` and `0x7F`.
+- ANSI cursor navigation: left/right arrows and Home/End; cursor position is tracked in RAM.
 - Commands: `HELP`/`H`/`?`, `VER`, `CLS`, `P` (write one byte, e.g. `P 8000 FF`), `W` (write 1–10 bytes in one line, e.g. `W 8000 04 AA BB CC DD`), `R (read one byte, e.g. `R 8000`), `F` (fill a range, e.g. `F 8000 10 FF`), `C` (copy a range, e.g. `C 8000 9000 10`), `K` (8-bit range checksum, e.g. `K 8000 10`), `S` (search a range, e.g. `S 8000 10 FF`), and `G` (execute a RAM program, e.g. `G 8000`).
 - POKE accepts four hexadecimal address digits and two hexadecimal data digits, uppercase `0-9`/`A-F`.
 
 ## Not implemented yet
-- Full cursor navigation and ANSI line redraw.
+- Full insertion/deletion editing and ANSI line redraw; current editor supports ANSI left/right arrows and Home/End navigation, and safely returns to end-of-line before appending or backspacing.
 - Date/time entry, clock display, and CLOCK task.
 - Cooperative scheduler.
 - `W` block write is implemented; it accepts 1–10 data bytes per command because the input line buffer is 40 bytes. The hexadecimal byte count must match the supplied data exactly.
