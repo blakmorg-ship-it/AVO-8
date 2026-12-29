@@ -141,7 +141,15 @@ def main():
         0x60, 0x00, 0x82,  # STA 8200
         0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF,
     ]
-    out = send(b"TA 0 8100\r")
+    try:
+        out = send(b"TA 0 8100\r")
+    except Exception as exc:
+        raise AssertionError(
+            f"TA execution failed: {exc}; pc={cpu.pc:04X}; "
+            f"9AB0={bytes(cpu.m[0x9AB0:0x9AB6]).hex()}; "
+            f"9AD0={bytes(cpu.m[0x9AD0:0x9AD3]).hex()}; "
+            f"task_state={bytes(cpu.m[variables['TASK_CURSOR']:variables['TASK3_HI']+1]).hex()}"
+        ) from exc
     check(b"OK" in out, f"TA failed to register task 0: {out!r}")
     check(cpu.m[variables["TASK0_ACTIVE"]] == 1, "TA did not activate task slot 0")
     check(cpu.m[variables["TASK0_LO"]] == 0x00 and
