@@ -67,6 +67,11 @@ def main():
     out = send(b"R 8000\r")
     check(b"FF" in out, f"READ command returned wrong byte: {out!r}")
 
+    for value in (b"80", b"7F", b"00"):
+        send(b"P 8000 " + value + b"\r")
+        out = send(b"R 8000\r")
+        check(value in out, f"READ failed for boundary value {value!r}: {out!r}")
+
     out = send(b"P 8001 G0\r")
     check(b"Err" in out, f"invalid POKE hex was not rejected: {out!r}")
     check(cpu.m[0x8001] == 0x00, "invalid POKE unexpectedly modified RAM")
