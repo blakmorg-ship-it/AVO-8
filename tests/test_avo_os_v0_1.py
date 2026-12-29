@@ -60,6 +60,23 @@ def main():
     check(b"HELP VER CLS R P W F C K S G" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
+    send(b"ABCD")
+    check(cpu.m[labels["CURSOR"]] == 4, "cursor did not follow typed characters")
+    out = send(b"\x1b[D")
+    check(cpu.m[labels["CURSOR"]] == 3 and b"\x1b[D" in out,
+          f"left-arrow cursor navigation failed: cursor={cpu.m[labels['CURSOR']]}, output={out!r}")
+    send(b"\x1b[H")
+    check(cpu.m[labels["CURSOR"]] == 0, "Home did not move cursor to start")
+    send(b"\x1b[F")
+    check(cpu.m[labels["CURSOR"]] == 4, "End did not move cursor to end")
+    out = send(b"X")
+    check(bytes(cpu.m[0x9002:0x9007]) == b"ABCDX",
+          f"typing after cursor navigation did not append safely: {bytes(cpu.m[0x9002:0x9007])!r}")
+    send(b"\x7f")
+    check(cpu.m[0x9001] == 4 and cpu.m[labels["CURSOR"]] == 4,
+          "backspace did not keep line length and cursor synchronized")
+    send(b"\r")
+
     out = send(b"P 8000 FF\r")
     check(b"OK" in out, f"POKE response missing: {out!r}; vars={bytes(cpu.m[0x902B:0x9031])!r}; buf={bytes(cpu.m[0x9002:0x900B])!r}; A={cpu.a:02X}; B={cpu.b:02X}")
     check(cpu.m[0x8000] == 0xFF, f"POKE did not write RAM: {cpu.m[0x8000]:02X}")
