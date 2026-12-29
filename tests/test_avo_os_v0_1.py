@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mycpu_assembler import assemble, preprocess_macros
+from mycpu_assembler import assemble
 from emu import CPU
 
 
@@ -21,10 +21,6 @@ def main():
         source, mode="rom", default_origin=0x0000, var_origin=0x9000,
         source_path=source_path,
     )
-    expanded = preprocess_macros(source)
-    print("POKE EXPANSION:")
-    start = expanded.find("POKE_CMD:")
-    print(expanded[start:start+2200])
     cpu = CPU(memory)
     idle = labels["INPUT_POLL"]
 
@@ -44,7 +40,7 @@ def main():
         return drain()
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; consts={[(k,labels[k],cpu.m[labels[k]]) for k in ("ASCII_ZERO","TEN","SIX","ASCII_A","ASCII_37")]}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
@@ -65,7 +61,6 @@ def main():
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     out = send(b"P 8000 FF\r")
-    print("POKE CONSTANTS", [(k, hex(labels[k]), hex(cpu.m[labels[k]])) for k in ("ASCII_ZERO", "TEN", "SIX", "ASCII_A", "ASCII_37")])
     check(b"OK" in out, f"POKE response missing: {out!r}; vars={bytes(cpu.m[0x902B:0x9031])!r}; buf={bytes(cpu.m[0x9002:0x900B])!r}; A={cpu.a:02X}; B={cpu.b:02X}")
     check(cpu.m[0x8000] == 0xFF, f"POKE did not write RAM: {cpu.m[0x8000]:02X}")
 
