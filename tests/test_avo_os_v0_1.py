@@ -39,23 +39,23 @@ def main():
         cpu.rx.extend(payload)
         return drain()
 
-    out = send(b"HELP\\r\\n")
+    out = send(b"HELP\r\n")
     check(b"HELP VER CLS" in out, "HELP response missing")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
-    out = send(b"VER\\r\\n")
+    out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after VER")
 
-    out = send(b"CLS\\r\\n")
-    check(b"\\x1b[2J\\x1b[H" in out, "CLS ANSI sequence missing")
+    out = send(b"CLS\r\n")
+    check(b"\x1b[2J\x1b[H" in out, "CLS ANSI sequence missing")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after CLS")
 
-    out = send(b"HEXX\\x08\\x08LP\\r")
+    out = send(b"HEXX\x08\x08LP\r")
     check(b"HELP VER CLS" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
-    out = send(b"NOPE\\n")
+    out = send(b"NOPE\n")
     check(b"Unknown" in out, "unknown command response missing")
     check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
 
