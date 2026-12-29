@@ -36,7 +36,7 @@ This status distinguishes implemented and validated features from requested work
 
 ## Assembler ISA coverage
 
-- The assembler supports all nine base instructions and all 32 74181 ALU opcode encodings (`A0`–`BF`), for 41 distinct opcode bytes total.
+- The assembler supports nine base/control instructions, `LDI A` (`81`), `LDI B` (`41`), and all 32 74181 ALU opcode encodings (`A0`–`BF`), for 43 distinct opcode bytes total.
 - The original five ALU mnemonics retain their original encodings (`ADD=A9`, `SUB=A6`, `AND=BB`, `OR=BE`, `XOR=B6`).
 - The duplicate clear output is selectable as `CLR` (`A3`) or `CLR_LOGIC` / `CLR_M1` / `CLR_B3` (`B3`).
 - `tests/test_full_isa.py` validates byte encoding, ALU semantics, and Z/N flags in the emulator. `examples/alu_all_ops.asm` is a full 32-opcode smoke program.
