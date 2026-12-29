@@ -138,7 +138,7 @@ At the `avo>` prompt, use `RUN DBGDEMO`, then `V counter`, `V result`, `V meter.
 
 ## Complete AVO-8 assembler instruction set
 
-The assembler supports all 41 opcode byte encodings: nine base instructions and all 32 74181 ALU functions (`A0`–`BF`). Build the 32-operation smoke image and listing with:
+The assembler supports all 43 opcode byte encodings: nine base/control instructions, two immediate loads (`LDI A` / `LDI B`), and all 32 74181 ALU functions (`A0`–`BF`). Build the 32-operation smoke image and listing with:
 
 ```bash
 python mycpu_assembler.py examples/alu_all_ops.asm --mode rom \
