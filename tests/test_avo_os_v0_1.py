@@ -85,7 +85,7 @@ def main():
     check(cpu.m[variables["LINE_LEN"]] == 5 and cpu.m[variables["CURSOR"]] == 3,
           "middle insertion did not update line length/cursor")
     send(b"\x1b[3~")
-    check(bytes(cpu.m[0x9002:0x9006]) == b"ABXC",
+    check(bytes(cpu.m[0x9002:0x9006]) == b"ABXD",
           f"Delete did not remove character at cursor: {bytes(cpu.m[0x9002:0x9006])!r}")
     check(cpu.m[variables["LINE_LEN"]] == 4 and cpu.m[variables["CURSOR"]] == 3,
           "Delete did not update line length/cursor")
