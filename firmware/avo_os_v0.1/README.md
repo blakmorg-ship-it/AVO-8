@@ -15,7 +15,7 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 - RAM-backed 40-byte line buffer.
 - CR/LF line termination.
 - Backspace handling for both `0x08` and `0x7F`.
-- Commands: `HELP`/`H`/`?`, `VER`, `CLS`, `P` (write one byte, e.g. `P 8000 FF`), `R` (read one byte, e.g. `R 8000`), `F` (fill a range, e.g. `F 8000 10 FF`), `C` (copy a range, e.g. `C 8000 9000 10`), `K` (8-bit range checksum, e.g. `K 8000 10`), and `S` (search a range, e.g. `S 8000 10 FF`).
+- Commands: `HELP`/`H`/`?`, `VER`, `CLS`, `P` (write one byte, e.g. `P 8000 FF`), `R` (read one byte, e.g. `R 8000`), `F` (fill a range, e.g. `F 8000 10 FF`), `C` (copy a range, e.g. `C 8000 9000 10`), `K` (8-bit range checksum, e.g. `K 8000 10`),  `S` (search a range, e.g. `S 8000 10 FF`), and `G` (execute a RAM program, e.g. `G 8000`).
 - POKE accepts four hexadecimal address digits and two hexadecimal data digits, uppercase `0-9`/`A-F`.
 
 ## Not implemented yet
