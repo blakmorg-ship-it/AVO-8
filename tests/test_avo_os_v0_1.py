@@ -162,6 +162,11 @@ def main():
           cpu.m[variables["TASK0_HI"]] == 0x81,
           "TA stored an incorrect task entry address")
 
+    out = send(b"TL\\r")
+    check(b"0 ON 8100" in out, f"TL did not show active slot 0 and its address: {out!r}")
+    check(b"1 OFF 0000" in out and b"2 OFF 0000" in out and b"3 OFF 0000" in out,
+          f"TL did not show all inactive slots: {out!r}")
+
     result = cpu.run(start=cpu.pc, stop=0x8100)
     check(result == "STOP" and cpu.pc == 0x8100,
           f"scheduler did not dispatch task 0: result={result}, pc={cpu.pc:04X}")
@@ -257,7 +262,7 @@ def main():
 
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
-    print("PASS: cooperative four-slot task scheduler / TA / TD / TASK_YIELD")
+    print("PASS: cooperative four-slot task scheduler / TA / TD / TL / TASK_YIELD")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
