@@ -158,18 +158,22 @@ def main():
             f"TA execution failed: {exc}; pc={cpu.pc:04X}; "
             f"9AB0={bytes(cpu.m[0x9AB0:0x9AB6]).hex()}; "
             f"9AD0={bytes(cpu.m[0x9AD0:0x9AD3]).hex()}; "
-            f"task_state={bytes(cpu.m[variables['TASK_CURSOR']:variables['TASK3_HI']+1]).hex()}"
+            f"task_state={bytes(cpu.m[variables['TASK_CURSOR']:variables['TASK3_RUNS']+1]).hex()}"
         ) from exc
     check(b"OK" in out, f"TA failed to register task 0: {out!r}")
     check(cpu.m[variables["TASK0_ACTIVE"]] == 1, "TA did not activate task slot 0")
+    check(cpu.m[variables["TASK0_RUNS"]] == 0,
+          "TA did not reset the registered task's dispatch count")
     check(cpu.m[variables["TASK0_LO"]] == 0x00 and
           cpu.m[variables["TASK0_HI"]] == 0x81,
           "TA stored an incorrect task entry address")
 
     out = send(b"TL\r")
-    check(b"0 ON 8100" in out, f"TL did not show active slot 0 and its address: {out!r}")
-    check(b"1 OFF 0000" in out and b"2 OFF 0000" in out and b"3 OFF 0000" in out,
-          f"TL did not show all inactive slots: {out!r}")
+    check(b"0 ON 8100 R=00" in out,
+          f"TL did not show active slot 0, address and zero dispatch count: {out!r}")
+    check(b"1 OFF 0000 R=00" in out and b"2 OFF 0000 R=00" in out and
+          b"3 OFF 0000 R=00" in out,
+          f"TL did not show inactive slots and their zero dispatch counts: {out!r}")
 
     result = cpu.run(start=cpu.pc, stop=0x8100)
     check(result == "STOP" and cpu.pc == 0x8100,
@@ -177,6 +181,8 @@ def main():
     result = cpu.run(start=cpu.pc, stop=task_yield)
     check(result == "STOP" and cpu.m[0x8200] == 1,
           f"task 0 did not complete its first step: result={result}, counter={cpu.m[0x8200]}")
+    check(cpu.m[variables["TASK0_RUNS"]] == 1,
+          "scheduler did not count the first dispatch of task 0")
     result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
     check(result == "STOP", "TASK_YIELD did not return to the UART input loop")
     result = cpu.run(start=cpu.pc, stop=0x8100)
@@ -185,10 +191,27 @@ def main():
     result = cpu.run(start=cpu.pc, stop=task_yield)
     check(result == "STOP" and cpu.m[0x8200] == 2,
           f"task 0 did not complete its second step: counter={cpu.m[0x8200]}")
+    check(cpu.m[variables["TASK0_RUNS"]] == 2,
+          "scheduler did not count the second dispatch of task 0")
+
+    # Dispatch count is an 8-bit value and wraps naturally from FF to 00.
+    cpu.m[variables["TASK0_RUNS"]] = 0xFF
+    cpu.m[variables["TASK_CURSOR"]] = 0
+    result = cpu.run(start=labels["SCHED_POLL"], stop=0x8100)
+    check(result == "STOP" and cpu.pc == 0x8100,
+          f"scheduler did not dispatch task 0 for wraparound test: {result}")
+    check(cpu.m[variables["TASK0_RUNS"]] == 0,
+          "dispatch count did not wrap from FF to 00")
+    result = cpu.run(start=cpu.pc, stop=task_yield)
+    check(result == "STOP", "task 0 did not run during dispatch-count wraparound test")
+    result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
+    check(result == "STOP", "wraparound test task did not yield to input loop")
 
     out = send(b"TD 0\r")
     check(b"OK" in out, f"TD failed to disable task 0: {out!r}")
     check(cpu.m[variables["TASK0_ACTIVE"]] == 0, "TD did not clear task slot 0")
+    check(cpu.m[variables["TASK0_RUNS"]] == 0,
+          "TD unexpectedly changed the accumulated dispatch count")
     # Two independent tasks must both make progress during round-robin dispatch.
     cpu.m[0x8200] = 0
     cpu.m[0x8201] = 0
@@ -202,12 +225,16 @@ def main():
     ]
     out = send(b"TA 0 8100\r")
     check(b"OK" in out, f"TA failed to register task 0 in two-task test: {out!r}")
+    check(cpu.m[variables["TASK0_RUNS"]] == 0,
+          "TA replacement did not reset task 0 dispatch count")
     out = send(b"TA 1 8110\r")
     check(b"OK" in out, f"TA failed to register task 1 in two-task test: {out!r}")
+    check(cpu.m[variables["TASK1_RUNS"]] == 0,
+          "TA registration did not initialize task 1 dispatch count")
     cpu.m[variables["TASK_CURSOR"]] = 0
     out = send(b"TL\r")
-    check(b"0 ON 8100" in out and b"1 ON 8110" in out,
-          f"TL did not show both registered tasks: {out!r}")
+    check(b"0 ON 8100 R=00" in out and b"1 ON 8110 R=00" in out,
+          f"TL did not show both registered tasks and zero dispatch counts: {out!r}")
     # The scheduler's cursor starts at slot 0. Each task yields back to INPUT_POLL.
     for slot, address, counter_addr in ((0, 0x8100, 0x8200), (1, 0x8110, 0x8201)):
         result = cpu.run(start=cpu.pc, stop=address)
@@ -216,25 +243,36 @@ def main():
         result = cpu.run(start=cpu.pc, stop=task_yield)
         check(result == "STOP" and cpu.m[counter_addr] == 1,
               f"task {slot} did not increment its own counter: {cpu.m[counter_addr]}")
+        run_var = variables[f"TASK{slot}_RUNS"]
+        check(cpu.m[run_var] == 1,
+              f"scheduler did not count the dispatch of task {slot}")
         result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
         check(result == "STOP", f"task {slot} did not yield to input loop")
     check(cpu.m[0x8200] == 1 and cpu.m[0x8201] == 1,
           "two-task round-robin did not update both independent counters")
+    out = send(b"TL\r")
+    check(b"0 ON 8100 R=01" in out and b"1 ON 8110 R=01" in out,
+          f"TL did not show incremented dispatch counts: {out!r}")
     out = send(b"TD 1\r")
     check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 0,
           f"TD did not disable second task: {out!r}")
+    check(cpu.m[variables["TASK1_RUNS"]] == 1,
+          "TD did not preserve the disabled task's dispatch count")
+    out = send(b"TA 1 8110\r")
+    check(b"OK" in out and cpu.m[variables["TASK1_RUNS"]] == 0,
+          "re-registering a task did not reset its dispatch count")
 
     out = send(b"TC 0\r")
     check(b"Err" in out, f"TC accepted an unexpected argument: {out!r}")
     # Seed every slot with a runnable, yielding task, then verify TC clears
     # state, entry addresses and the round-robin cursor.
     slot_vars = (
-        ("TASK0_ACTIVE", "TASK0_LO", "TASK0_HI"),
-        ("TASK1_ACTIVE", "TASK1_LO", "TASK1_HI"),
-        ("TASK2_ACTIVE", "TASK2_LO", "TASK2_HI"),
-        ("TASK3_ACTIVE", "TASK3_LO", "TASK3_HI"),
+        ("TASK0_ACTIVE", "TASK0_LO", "TASK0_HI", "TASK0_RUNS"),
+        ("TASK1_ACTIVE", "TASK1_LO", "TASK1_HI", "TASK1_RUNS"),
+        ("TASK2_ACTIVE", "TASK2_LO", "TASK2_HI", "TASK2_RUNS"),
+        ("TASK3_ACTIVE", "TASK3_LO", "TASK3_HI", "TASK3_RUNS"),
     )
-    for slot, (active_var, lo_var, hi_var) in enumerate(slot_vars):
+    for slot, (active_var, lo_var, hi_var, runs_var) in enumerate(slot_vars):
         address = 0x8100 + slot * 0x10
         cpu.m[address:address + 3] = [
             0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF
@@ -242,16 +280,19 @@ def main():
         cpu.m[variables[active_var]] = 1
         cpu.m[variables[lo_var]] = address & 0xFF
         cpu.m[variables[hi_var]] = address >> 8
+        cpu.m[variables[runs_var]] = slot + 0x20
     cpu.m[variables["TASK_CURSOR"]] = 3
     out = send(b"TC\r")
     check(b"OK" in out, f"TC did not report success: {out!r}")
     check(cpu.m[variables["TASK_CURSOR"]] == 0,
           "TC did not reset the round-robin cursor")
-    for active_var, lo_var, hi_var in slot_vars:
+    for active_var, lo_var, hi_var, runs_var in slot_vars:
         check(cpu.m[variables[active_var]] == 0,
               f"TC left {active_var} enabled")
         check(cpu.m[variables[lo_var]] == 0 and cpu.m[variables[hi_var]] == 0,
               f"TC did not clear {lo_var}/{hi_var}")
+        check(cpu.m[variables[runs_var]] == 0,
+              f"TC did not clear dispatch counter {runs_var}")
 
     out = send(b"TA 4 8100\r")
     check(b"Err" in out, f"TA accepted out-of-range slot 4: {out!r}")
@@ -332,7 +373,7 @@ def main():
 
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
-    print("PASS: cooperative four-slot task scheduler / TA / TD / TL / TASK_YIELD")
+    print("PASS: cooperative four-slot scheduler / TA / TD / TL / TC / dispatch counters / TASK_YIELD")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
