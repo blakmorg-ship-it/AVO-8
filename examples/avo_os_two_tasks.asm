@@ -1,9 +1,9 @@
 ; AVO-OS cooperative multitasking demo — two independent counter tasks.
-; Load each 10-byte program into SRAM, then register both slots:
-;   W 8100 0A 80 00 82 A0 60 00 82 C0 <TASK_YIELD_LO> <TASK_YIELD_HI>
-;   W 8110 0A 80 01 82 A0 60 01 82 C0 <TASK_YIELD_LO> <TASK_YIELD_HI>
-; Replace the final two bytes with the address of TASK_YIELD shown by the
-; assembler listing for the matching AVO-OS ROM build.
+; This example targets the current AVO-OS ROM build where TASK_YIELD = 125E.
+; Load the two 10-byte RAM programs:
+;   W 8100 0A 80 00 82 A0 60 00 82 C0 5E 12
+;   W 8110 0A 80 01 82 A0 60 01 82 C0 5E 12
+; Then register and inspect them:
 ;   TA 0 8100
 ;   TA 1 8110
 ;   TL
@@ -12,18 +12,6 @@
 ;   TD 0
 ;   TD 1
 ;
-; Task 0: counter at 8200 = counter + 1; yield.
-ORG 8100
-TASK0:
-    LDA 8200
-    INC
-    STA 8200
-    JMP TASK_YIELD
-;
-; Task 1: counter at 8201 = counter + 1; yield.
-ORG 8110
-TASK1:
-    LDA 8201
-    INC
-    STA 8201
-    JMP TASK_YIELD
+; Each program increments its own counter and jumps to TASK_YIELD.
+; IMPORTANT: if the AVO-OS ROM changes, check TASK_YIELD in the matching
+; AVO_OS_v0.1.lst and replace the final two bytes in both W commands.
