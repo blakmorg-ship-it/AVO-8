@@ -186,6 +186,8 @@ def main():
     check(b"Err" in out, f"TI accepted invalid slot 4: {out!r}")
     out = send(b"TI 00\r")
     check(b"Err" in out, f"TI accepted an extra slot digit: {out!r}")
+    out = send(b"TI X\r")
+    check(b"Err" in out, f"TI accepted a non-hex slot argument: {out!r}")
 
     result = cpu.run(start=cpu.pc, stop=0x8100)
     check(result == "STOP" and cpu.pc == 0x8100,
