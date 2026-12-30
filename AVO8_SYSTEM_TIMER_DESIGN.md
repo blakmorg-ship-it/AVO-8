@@ -51,6 +51,8 @@ The timer runs independently of the AVO-8 CPU clock. The counter need not be res
 
 This is a functional block proposal, not a pin-by-pin schematic. Confirm the CD4060 output frequency and polarity, 74HC4040 clock edge, bus-buffer polarity, SRAM chip-select polarity, and CPU read strobe against the actual board before wiring it.
 
+The separate watchdog proposal in [AVO8_WATCHDOG_DESIGN.md](AVO8_WATCHDOG_DESIGN.md) also uses a CD4060 and a 74HC4040, but its 4040 is reset whenever the watchdog is armed or disarmed. Do not share that 4040 with this free-running system timer. If both circuits are ever installed, they may share the 32.768 kHz crystal and CD4060 oscillator/divider only: route the appropriate CD4060 outputs to two separate 4040 counters, with separate control and bus interfaces. The watchdog remains disabled by default.
+
 ## 4. Safe software time arithmetic
 
 The counter wraps from `0xFF` to `0x00`. Compute elapsed ticks modulo 256:
