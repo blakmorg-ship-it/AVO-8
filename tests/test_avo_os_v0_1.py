@@ -524,11 +524,13 @@ def main():
     check(b"Unknown" in out, "unknown command response missing")
     check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
 
+    test_system_api(source, source_path)
     test_optional_watchdog(source, source_path)
 
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
     print("PASS: cooperative four-slot scheduler / TA / TD / TP / TR / TL / TI / TC / TASK_YIELD / TASK_EXIT / DONE / PAUSE")
+    print("PASS: system API / SYS_PUTC / SYS_TASK_ID / SYS_YIELD / SYS_EXIT")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
@@ -537,6 +539,46 @@ def main():
     print("PASS: unknown command")
     print("PASS: optional hardware watchdog / CPU reset / culprit-slot report")
     print("AVO-OS v0.1 emulator smoke tests: 8/8 passed")
+
+
+def test_system_api(source, source_path):
+    memory, labels, variables, _initials, _listing = assemble(
+        source, mode="rom", default_origin=0x0000, var_origin=0x9000,
+        source_path=source_path,
+    )
+    cpu = CPU(memory)
+
+    # Returning API calls use the shared RAM trampoline at 9AD0:
+    # JMP [9AD1:9AD2]. Verify PUTC returns to the caller's continuation.
+    cpu.m[0x9AD1] = 0x00
+    cpu.m[0x9AD2] = 0x82
+    cpu.a = ord("Z")
+    result = cpu.run(start=labels["SYS_PUTC"], stop=0x8200)
+    check(result == "STOP" and cpu.pc == 0x8200,
+          f"SYS_PUTC did not return through the system trampoline: {result}")
+    check(bytes(cpu.output).endswith(b"Z"),
+          f"SYS_PUTC did not transmit A: {bytes(cpu.output)!r}")
+    check(cpu.a == ord("Z"), "SYS_PUTC unexpectedly changed register A")
+
+    # SYS_TASK_ID returns the current round-robin slot in A.
+    cpu.m[variables["TASK_CURSOR"]] = 3
+    cpu.m[0x9AD1] = 0x01
+    cpu.m[0x9AD2] = 0x82
+    result = cpu.run(start=labels["SYS_TASK_ID"], stop=0x8201)
+    check(result == "STOP" and cpu.a == 3,
+          f"SYS_TASK_ID returned the wrong slot: result={result}, A={cpu.a:02X}")
+
+    # SYS_YIELD is a non-returning service and accounts a normal yield.
+    cpu.m[variables["TASK_CURSOR"]] = 1
+    result = cpu.run(start=labels["SYS_YIELD"], stop=labels["INPUT_POLL"])
+    check(result == "STOP" and cpu.m[variables["TASK1_YIELDS"]] == 1,
+          "SYS_YIELD did not enter the scheduler and increment the yield counter")
+
+    # SYS_EXIT is non-returning and marks the active slot DONE.
+    cpu.m[variables["TASK_CURSOR"]] = 2
+    result = cpu.run(start=labels["SYS_EXIT"], stop=labels["INPUT_POLL"])
+    check(result == "STOP" and cpu.m[variables["TASK2_ACTIVE"]] == 2,
+          "SYS_EXIT did not mark the current task DONE")
 
 
 def test_optional_watchdog(source, source_path):
