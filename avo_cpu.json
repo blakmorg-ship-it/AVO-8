@@ -35,8 +35,9 @@
   ],
   "mmio": {
     "rx": "0x9FFD",
-    "reserved": "0x9FFE",
-    "tx": "0x9FFF"
+    "reserved": "0x9FFE (optional watchdog when fitted; otherwise unassigned)",
+    "tx": "0x9FFF",
+    "watchdog_optional": "0x9FFE"
   },
   "opcodes": {
     "NOP": "0x00",
