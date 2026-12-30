@@ -224,6 +224,8 @@ def main():
     check(b"Err" in out, f"TA accepted out-of-range slot 4: {out!r}")
     out = send(b"TA 0 7FFF\r")
     check(b"Err" in out, f"TA accepted a non-RAM entry point: {out!r}")
+    out = send(b"TA 0 9000\r")
+    check(b"Err" in out, f"TA accepted an OS-reserved SRAM entry point: {out!r}")
     out = send(b"TA 0 9FFD\r")
     check(b"Err" in out, f"TA accepted the UART/MMIO address range: {out!r}")
 
