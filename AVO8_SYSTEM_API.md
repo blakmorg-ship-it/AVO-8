@@ -84,3 +84,33 @@ For code copied to RAM, ensure the stored continuation word contains the **runti
 ## Versioning
 
 This is API v0.1. New services should be added without changing existing service semantics or the trampoline ABI. The first implemented set is deliberately small: UART byte output, current task ID, cooperative yield, and task exit.
+
+
+## ABI v0.2 — service dispatcher
+
+ABI v0.2 is additive: the v0.1 direct entry points remain available. A caller
+sets the shared return pointer exactly as in v0.1, writes arguments to the
+system parameter bytes, places a service ID in A, and jumps to `SYS_CALL`.
+
+| Symbol | Meaning |
+|---|---|
+| `SYS_CALL` | Common service dispatcher entry |
+| `SYS_ARG0`, `SYS_ARG1` | One-byte argument slots |
+| `SYS_RESULT` | One-byte result slot |
+| `SYS_ERROR` | Error status; zero means success |
+| `SYS_SERVICE` | Internal dispatcher scratch byte |
+
+Service IDs:
+
+| ID | Service | Arguments | Result |
+|---:|---|---|---|
+| `0x01` | PUTC | `SYS_ARG0 = byte` | `SYS_RESULT = 0` |
+| `0x02` | TASK_ID | none | `SYS_RESULT = slot 0–3` |
+| `0x03` | YIELD | none | Does not return |
+| `0x04` | EXIT | none | Does not return |
+
+Unknown service IDs return normally with `SYS_ERROR = 1` and
+`SYS_RESULT = 1`. Every recognized returning service clears
+`SYS_ERROR` to zero before execution. The dispatcher is non-reentrant and
+uses the same single return trampoline as v0.1. The parameter bytes are
+OS-reserved; applications must not use them as general-purpose storage.
