@@ -344,7 +344,7 @@ def main():
     check(b"2 DONE 8120 R=01 Y=00" in out,
           f"TI did not preserve completed task details: {out!r}")
 
-    # A DONE slot is skipped even if the round-robin cursor reaches it again.
+    # A DONE slot is skipped even if the round-robin cursor reaches it again; it is not implicitly restarted.
     cpu.m[variables["TASK_CURSOR"]] = 2
     result = cpu.run(start=labels["SCHED_POLL"], stop=labels["INPUT_POLL"])
     check(result == "STOP" and cpu.m[variables["TASK2_RUNS"]] == 1 and
