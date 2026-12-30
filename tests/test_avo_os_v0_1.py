@@ -46,13 +46,13 @@ def main():
         return data
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, "H help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, "H help alias failed")
     out = send(b"?\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, "? help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, "? help alias failed")
 
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
@@ -90,7 +90,7 @@ def main():
               f"Down history length mismatch for {expected!r}")
 
     out = send(b"HEXX\x08\x08LP\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL" in out, "backspace editing did not restore HELP")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     send(b"ABCD")
@@ -223,6 +223,35 @@ def main():
     out = send(b"TD 1\r")
     check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 0,
           f"TD did not disable second task: {out!r}")
+
+    out = send(b"TC 0\r")
+    check(b"Err" in out, f"TC accepted an unexpected argument: {out!r}")
+    # Seed every slot with a runnable, yielding task, then verify TC clears
+    # state, entry addresses and the round-robin cursor.
+    slot_vars = (
+        ("TASK0_ACTIVE", "TASK0_LO", "TASK0_HI"),
+        ("TASK1_ACTIVE", "TASK1_LO", "TASK1_HI"),
+        ("TASK2_ACTIVE", "TASK2_LO", "TASK2_HI"),
+        ("TASK3_ACTIVE", "TASK3_LO", "TASK3_HI"),
+    )
+    for slot, (active_var, lo_var, hi_var) in enumerate(slot_vars):
+        address = 0x8100 + slot * 0x10
+        cpu.m[address:address + 3] = [
+            0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF
+        ]
+        cpu.m[variables[active_var]] = 1
+        cpu.m[variables[lo_var]] = address & 0xFF
+        cpu.m[variables[hi_var]] = address >> 8
+    cpu.m[variables["TASK_CURSOR"]] = 3
+    out = send(b"TC\r")
+    check(b"OK" in out, f"TC did not report success: {out!r}")
+    check(cpu.m[variables["TASK_CURSOR"]] == 0,
+          "TC did not reset the round-robin cursor")
+    for active_var, lo_var, hi_var in slot_vars:
+        check(cpu.m[variables[active_var]] == 0,
+              f"TC left {active_var} enabled")
+        check(cpu.m[variables[lo_var]] == 0 and cpu.m[variables[hi_var]] == 0,
+              f"TC did not clear {lo_var}/{hi_var}")
 
     out = send(b"TA 4 8100\r")
     check(b"Err" in out, f"TA accepted out-of-range slot 4: {out!r}")
