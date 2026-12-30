@@ -140,6 +140,10 @@ def main():
 
     # Cooperative scheduler: a task increments a RAM counter then yields.
     task_yield = labels["TASK_YIELD"]
+    demo = (ROOT / "examples/avo_os_two_tasks.asm").read_text(encoding="utf-8")
+    yield_bytes = f"{task_yield & 0xFF:02X} {(task_yield >> 8) & 0xFF:02X}"
+    check(demo.count(yield_bytes) == 2,
+          f"two-task demo jump operands do not match TASK_YIELD={task_yield:04X}: {yield_bytes!r}")
     cpu.m[0x8200] = 0
     cpu.m[0x8100:0x810A] = [
         0x80, 0x00, 0x82,  # LDA 8200
