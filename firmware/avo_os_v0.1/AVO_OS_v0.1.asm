@@ -523,6 +523,11 @@ VAR TASK_INFO_YIELDS
 VAR TASK_NEW_STATE
 VAR WD_RESET_CAUSE
 VAR WD_LAST_SLOT
+VAR SYS_SERVICE
+VAR SYS_ARG0
+VAR SYS_ARG1
+VAR SYS_RESULT
+VAR SYS_ERROR
 
 BOOT:
     ; Preserve the slot that was active when an external watchdog reset fired.
@@ -980,6 +985,52 @@ SCHED_WRAP:
 SYS_PUTC:
     STA UART_TX
     JMP SYS_RETURN
+
+; ABI v0.2 dispatcher. Caller installs SYS_RET_LO/HI, places service ID
+; in A and arguments in SYS_ARG0/SYS_ARG1, then JMPs here.
+; SYS_RESULT and SYS_ERROR are always written before returning.
+SYS_CALL:
+    STA SYS_SERVICE
+    LDI A, 00
+    STA SYS_ERROR
+    LDA SYS_SERVICE
+    LDI B, 01
+    SUB
+    JZ SYS_CALL_PUTC
+    LDA SYS_SERVICE
+    LDI B, 02
+    SUB
+    JZ SYS_CALL_TASK_ID
+    LDA SYS_SERVICE
+    LDI B, 03
+    SUB
+    JZ SYS_CALL_YIELD
+    LDA SYS_SERVICE
+    LDI B, 04
+    SUB
+    JZ SYS_CALL_EXIT
+    LDI A, 01
+    STA SYS_ERROR
+    STA SYS_RESULT
+    JMP SYS_RETURN
+
+SYS_CALL_PUTC:
+    LDA SYS_ARG0
+    STA UART_TX
+    LDI A, 00
+    STA SYS_RESULT
+    JMP SYS_RETURN
+
+SYS_CALL_TASK_ID:
+    LDA TASK_CURSOR
+    STA SYS_RESULT
+    JMP SYS_RETURN
+
+SYS_CALL_YIELD:
+    JMP TASK_YIELD
+
+SYS_CALL_EXIT:
+    JMP TASK_EXIT
 
 SYS_TASK_ID:
     LDA TASK_CURSOR
