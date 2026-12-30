@@ -1,8 +1,8 @@
 ; AVO-OS cooperative multitasking demo — two independent counter tasks.
-; This example targets the current AVO-OS ROM build where TASK_YIELD = 05D8.
+; This example targets the current AVO-OS ROM build where TASK_YIELD = 05F6.
 ; Load the two 10-byte RAM programs:
-;   W 8100 0A 80 00 82 A0 60 00 82 C0 D8 05
-;   W 8110 0A 80 01 82 A0 60 01 82 C0 D8 05
+;   W 8100 0A 80 00 82 A0 60 00 82 C0 F6 05
+;   W 8110 0A 80 01 82 A0 60 01 82 C0 F6 05
 ; Then register and inspect them:
 ;   TA 0 8100
 ;   TA 1 8110
