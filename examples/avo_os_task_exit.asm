@@ -1,10 +1,10 @@
 ; AVO-OS one-shot task demo.
 ; The task increments a counter once and then permanently exits.
-; Current ROM build: TASK_EXIT = 062D. Refresh the final two bytes from
+; Current ROM build: TASK_EXIT = 064B. Refresh the final two bytes from
 ; TASK_EXIT in the matching AVO_OS_v0.1.lst after rebuilding the ROM.
 ;
 ; Load the task at 8120:
-;   W 8120 0A 80 02 82 A0 60 02 82 C0 2D 06
+;   W 8120 0A 80 02 82 A0 60 02 82 C0 4B 06
 ;
 ; Register and inspect it:
 ;   TA 2 8120
