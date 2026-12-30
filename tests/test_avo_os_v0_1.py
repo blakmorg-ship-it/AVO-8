@@ -46,13 +46,13 @@ def main():
         return data
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TP TR TC TI" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, "H help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TP TR TC TI" in out, "H help alias failed")
     out = send(b"?\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, "? help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TP TR TC TI" in out, "? help alias failed")
 
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
@@ -90,7 +90,7 @@ def main():
               f"Down history length mismatch for {expected!r}")
 
     out = send(b"HEXX\x08\x08LP\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, "backspace editing did not restore HELP")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TP TR TC TI" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     send(b"ABCD")
@@ -297,13 +297,55 @@ def main():
     out = send(b"TI 1\r")
     check(b"1 ON 8110 R=01 Y=01" in out,
           f"TI did not show slot 1 launch and yield counts: {out!r}")
+
+    # TP pauses only ON; the scheduler skips the slot until TR resumes it.
+    out = send(b"TP 1\r")
+    check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 3,
+          f"TP did not change slot 1 to PAUSE: {out!r}")
+    out = send(b"TL\r")
+    check(b"1 PAUSE 8110 R=01" in out,
+          f"TL did not display PAUSE state: {out!r}")
+    out = send(b"TI 1\r")
+    check(b"1 PAUSE 8110 R=01 Y=01" in out,
+          f"TI did not preserve paused task diagnostics: {out!r}")
+    out = send(b"TP 1\r")
+    check(b"Err" in out, f"TP accepted an already paused task: {out!r}")
+    cpu.m[variables["TASK_CURSOR"]] = 1
+    result = cpu.run(start=labels["SCHED_POLL"], stop=labels["INPUT_POLL"])
+    check(result == "STOP" and cpu.m[variables["TASK1_RUNS"]] == 1 and
+          cpu.m[0x8201] == 1,
+          "scheduler dispatched a paused task")
+    out = send(b"TR 1\r")
+    check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 1,
+          f"TR did not resume slot 1: {out!r}")
+    check(cpu.m[variables["TASK1_RUNS"]] == 1 and
+          cpu.m[variables["TASK1_YIELDS"]] == 1,
+          "TR did not preserve paused task counters")
+    out = send(b"TR 1\r")
+    check(b"Err" in out, f"TR accepted a task that was already ON: {out!r}")
+    cpu.m[variables["TASK_CURSOR"]] = 1
+    result = cpu.run(start=labels["SCHED_POLL"], stop=0x8110)
+    check(result == "STOP" and cpu.pc == 0x8110,
+          f"scheduler did not dispatch resumed task: {result}, pc={cpu.pc:04X}")
+    result = cpu.run(start=cpu.pc, stop=task_yield)
+    check(result == "STOP" and cpu.m[0x8201] == 2,
+          f"resumed task did not continue from its entry: {result}")
+    result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
+    check(result == "STOP" and cpu.m[variables["TASK1_RUNS"]] == 2 and
+          cpu.m[variables["TASK1_YIELDS"]] == 2,
+          "resumed task did not update dispatch/yield counters")
+
     out = send(b"TD 1\r")
     check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 0,
           f"TD did not disable second task: {out!r}")
-    check(cpu.m[variables["TASK1_RUNS"]] == 1,
+    check(cpu.m[variables["TASK1_RUNS"]] == 2,
           "TD did not preserve the disabled task's dispatch count")
-    check(cpu.m[variables["TASK1_YIELDS"]] == 1,
+    check(cpu.m[variables["TASK1_YIELDS"]] == 2,
           "TD did not preserve the disabled task's yield count")
+    out = send(b"TR 1\r")
+    check(b"Err" in out, f"TR resumed an OFF slot: {out!r}")
+    out = send(b"TP 1\r")
+    check(b"Err" in out, f"TP accepted an OFF slot: {out!r}")
     out = send(b"TA 1 8110\r")
     check(b"OK" in out and cpu.m[variables["TASK1_RUNS"]] == 0,
           "re-registering a task did not reset its dispatch count")
@@ -343,6 +385,10 @@ def main():
     out = send(b"TI 2\r")
     check(b"2 DONE 8120 R=01 Y=00" in out,
           f"TI did not preserve completed task details: {out!r}")
+    out = send(b"TR 2\r")
+    check(b"Err" in out, f"TR resumed a DONE slot: {out!r}")
+    out = send(b"TP 2\r")
+    check(b"Err" in out, f"TP accepted a DONE slot: {out!r}")
 
     # A DONE slot is skipped even if the round-robin cursor reaches it again; it is not implicitly restarted.
     cpu.m[variables["TASK_CURSOR"]] = 2
@@ -479,7 +525,7 @@ def main():
 
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
-    print("PASS: cooperative four-slot scheduler / TA / TD / TL / TI / TC / TASK_YIELD / TASK_EXIT / DONE state")
+    print("PASS: cooperative four-slot scheduler / TA / TD / TP / TR / TL / TI / TC / TASK_YIELD / TASK_EXIT / DONE / PAUSE")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
