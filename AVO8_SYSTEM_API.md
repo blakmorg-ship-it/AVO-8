@@ -114,3 +114,21 @@ Unknown service IDs return normally with `SYS_ERROR = 1` and
 `SYS_ERROR` to zero before execution. The dispatcher is non-reentrant and
 uses the same single return trampoline as v0.1. The parameter bytes are
 OS-reserved; applications must not use them as general-purpose storage.
+
+
+## ABI v0.3 — counted string output
+
+Two services extend the v0.2 dispatcher:
+
+| ID | Service | Inputs | Result |
+|---:|---|---|---|
+| `0x05` | `SYS_PRINT` | `SYS_ARG0:SYS_ARG1` = 16-bit source address (low:high); `SYS_LENGTH` = byte count | `SYS_RESULT = 0` |
+| `0x06` | `SYS_PRINTLN` | Same as `SYS_PRINT` | Prints the bytes followed by CRLF; `SYS_RESULT = 0` |
+
+The services are length-counted, not NUL-terminated. A length of zero prints
+nothing for `SYS_PRINT` and only CRLF for `SYS_PRINTLN`. The source pointer
+is advanced as bytes are transmitted, including carry from the low to high
+byte; therefore the caller's `SYS_ARG0/1` values and `SYS_LENGTH` are
+consumed/updated. A/B and flags are clobbered. The services are synchronous
+and do not yield. They use a dedicated RAM indirect-read trampoline at
+`0x9AE0–0x9AE5`, separate from the shared caller-return trampoline.
