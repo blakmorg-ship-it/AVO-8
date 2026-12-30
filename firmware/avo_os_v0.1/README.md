@@ -33,7 +33,7 @@ Experimental separate ROM source for AVO-8. Monitor Plus is not modified.
 - `W` block write is implemented; it accepts 1–10 data bytes per command because the input line buffer is 40 bytes. The hexadecimal byte count must match the supplied data exactly.
 - `D` memory dump reads the requested number of bytes from the supplied 16-bit address and prints each byte as two hexadecimal digits followed by a space. The count is an 8-bit hexadecimal value.
 
-In the current build, `TASK_YIELD` is at `0x1292`; the checked-in `examples/avo_os_two_tasks.asm` uses that address in both `W` commands. When firmware code changes, keep those operands synchronized with the label in the generated listing; the emulator test checks this automatically.
+In the current build, `TASK_YIELD` is at `0x15CD`; the checked-in `examples/avo_os_two_tasks.asm` uses that address in both `W` commands. When firmware code changes, keep those operands synchronized with the label in the generated listing; the emulator test checks this automatically.
 
 ## Timing
 The CPU frequency constant is configuration metadata; it does not generate a timer. The cooperative scheduler is driven by idle UART polling, not elapsed time, so it provides no fixed task periods or real-time guarantees. The optional watchdog uses its own independent clock and is intended only to recover from a task that fails to yield; it does not provide preemptive scheduling.
