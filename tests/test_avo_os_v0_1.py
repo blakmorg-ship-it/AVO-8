@@ -531,6 +531,7 @@ def main():
     test_system_api(source, source_path)
     test_system_api_v0_2(source, source_path)
     test_system_api_print(source, source_path)
+    test_system_api_getc(source, source_path)
     test_optional_watchdog(source, source_path)
 
     print("PASS: boot banner and prompt")
@@ -682,6 +683,47 @@ def test_system_api_print(source, source_path):
     check(bytes(cpu.output) == b"", "zero-length SYS_PRINT emitted data")
     invoke(6, 0x8300, 0, 0x8203)
     check(bytes(cpu.output) == b"\r\n", "zero-length SYS_PRINTLN did not emit CRLF")
+
+
+
+def test_system_api_getc(source, source_path):
+    memory, labels, variables, _initials, _listing = assemble(
+        source, mode="rom", default_origin=0x0000, var_origin=0x9000,
+        source_path=source_path,
+    )
+    cpu = CPU(memory)
+    cpu.m[0x9AD0] = 0xC0
+    stop = 0x8200
+    cpu.m[0x9AD1:0x9AD3] = [stop & 0xFF, stop >> 8]
+
+    # Empty RX must return immediately with a distinct no-data status.
+    cpu.a = 7
+    result = cpu.run(start=labels["SYS_CALL"], stop=stop)
+    check(result == "STOP" and cpu.pc == stop,
+          f"SYS_GETC empty path did not return: {result}, pc={cpu.pc:04X}")
+    check(cpu.m[variables["SYS_RESULT"]] == 0 and
+          cpu.m[variables["SYS_ERROR"]] == 2,
+          "SYS_GETC empty path did not report SYS_ERROR=2")
+
+    # A received byte is consumed exactly once and returned unchanged.
+    cpu.rx.extend([0x41])
+    cpu.m[0x9AD1:0x9AD3] = [0x01, 0x82]
+    cpu.a = 7
+    result = cpu.run(start=labels["SYS_CALL"], stop=0x8201)
+    check(result == "STOP" and cpu.pc == 0x8201 and
+          cpu.m[variables["SYS_RESULT"]] == 0x41 and
+          cpu.m[variables["SYS_ERROR"]] == 0,
+          "SYS_GETC did not return the received byte with success status")
+    check(not cpu.rx, "SYS_GETC did not consume exactly one RX byte")
+
+    # The RX hardware uses zero as its empty sentinel; document/test that limit.
+    cpu.rx.extend([0x42, 0x43])
+    cpu.m[0x9AD1:0x9AD3] = [0x02, 0x82]
+    cpu.a = 7
+    result = cpu.run(start=labels["SYS_CALL"], stop=0x8202)
+    check(result == "STOP" and cpu.m[variables["SYS_RESULT"]] == 0x42 and
+          len(cpu.rx) == 1,
+          "SYS_GETC did not consume exactly one byte from a nonempty RX queue")
 
 
 def test_optional_watchdog(source, source_path):
