@@ -47,7 +47,14 @@ def alu_result(op: int, a: int, b: int) -> int:
 
 
 class CPU:
-    def __init__(self, mem, input_bytes=b""):
+    def __init__(self, mem, input_bytes=b"", watchdog_timeout_steps: int | None = None):
+        if watchdog_timeout_steps is not None and watchdog_timeout_steps <= 0:
+            raise ValueError("watchdog_timeout_steps must be a positive integer")
+        self.watchdog_timeout_steps = watchdog_timeout_steps
+        self.watchdog_armed = False
+        self.watchdog_remaining = 0
+        self.watchdog_reset_cause = False
+        self.watchdog_resets = 0
         self.m = [0] * 65536
         for a, v in mem.items():
             self.m[a & 0xFFFF] = v & 255
@@ -71,16 +78,53 @@ class CPU:
         return lo | (hi << 8)
 
     def read_mem(self, addr):
+        addr &= 0xFFFF
         if addr == 0x9FFD:
             return self.rx.popleft() if self.rx else 0
-        return self.m[addr & 0xFFFF]
+        if addr == 0x9FFE and self.watchdog_timeout_steps is not None:
+            return (
+                0xA0
+                | (0x02 if self.watchdog_armed else 0)
+                | (0x01 if self.watchdog_reset_cause else 0)
+            )
+        return self.m[addr]
 
     def write_mem(self, addr, value):
         addr &= 0xFFFF
         value &= 0xFF
+        if addr == 0x9FFE and self.watchdog_timeout_steps is not None:
+            if value == 0xA5:  # ARM and reload the external watchdog.
+                self.watchdog_armed = True
+                self.watchdog_remaining = self.watchdog_timeout_steps
+            elif value == 0x5A:  # DISARM and clear the countdown.
+                self.watchdog_armed = False
+                self.watchdog_remaining = 0
+            elif value == 0xC3:  # Clear the sticky watchdog-reset cause.
+                self.watchdog_reset_cause = False
+            return
         self.m[addr] = value
         if addr == 0x9FFF:
             self.output.append(value)
+
+    def _tick_watchdog(self):
+        """Advance the deterministic emulator watchdog by one CPU instruction."""
+        if not self.watchdog_armed:
+            return False
+        self.watchdog_remaining -= 1
+        if self.watchdog_remaining > 0:
+            return False
+
+        # Model a hardware CPU reset. SRAM and the watchdog cause latch survive.
+        self.watchdog_armed = False
+        self.watchdog_remaining = 0
+        self.watchdog_reset_cause = True
+        self.watchdog_resets += 1
+        self.pc = 0
+        self.a = 0
+        self.b = 0
+        self.z = False
+        self.n = False
+        return True
 
     def run(self, start, stop=None, max_steps=20000000, stop_on_idle=False, idle_pc=0x1126):
         self.pc = start
@@ -89,6 +133,8 @@ class CPU:
                 return 'STOP'
             if stop_on_idle and self.pc == idle_pc and not self.rx and self.steps:
                 return 'IDLE'
+            if self._tick_watchdog():
+                return 'WATCHDOG_RESET'
             op = self.byte()
             self.steps += 1
             if op == 0x00:
