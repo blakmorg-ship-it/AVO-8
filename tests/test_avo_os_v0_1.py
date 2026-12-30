@@ -594,6 +594,7 @@ def test_system_api_v0_2(source, source_path):
 
     # SYS_CALL service 1: transmit SYS_ARG0 and return to the caller.
     cpu.m[variables["SYS_ARG0"]] = ord("Q")
+    cpu.a = 1
     cpu.m[0x9AD1:0x9AD3] = [0x00, 0x82]
     result = cpu.run(start=labels["SYS_CALL"], stop=0x8200)
     check(result == "STOP" and cpu.pc == 0x8200,
