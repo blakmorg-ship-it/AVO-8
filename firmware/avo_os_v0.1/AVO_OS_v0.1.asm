@@ -438,6 +438,11 @@ ENDM
 
 UART_RX EQU 9FFD
 UART_TX EQU 9FFF
+; Shared non-nested software-call trampoline. A caller stores its continuation
+; in SYS_RET_LO/SYS_RET_HI, then JMPs to a returning SYS_* service.
+SYS_RETURN EQU 9AD0
+SYS_RET_LO EQU 9AD1
+SYS_RET_HI EQU 9AD2
 BUF_LO EQU 02
 BUF_HI EQU 90
 
@@ -961,6 +966,30 @@ SCHED_WRAP:
     LDI A, 00
     STA TASK_CURSOR
     JMP INPUT_POLL
+
+; ---------------------------------------------------------------------------
+; AVO-OS system API v0.1
+; Returning services use the shared SYS_RETURN trampoline. Callers must set
+; SYS_RET_LO/SYS_RET_HI to their continuation address before JMP SYS_*.
+; This is a single-level ABI: do not make nested API calls before returning.
+; A/B are not saved automatically.
+;
+; SYS_PUTC: A=byte to transmit; returns with A/B unchanged.
+; SYS_TASK_ID: returns the currently dispatched slot number in A (00-03).
+; SYS_YIELD and SYS_EXIT do not return; they enter the scheduler.
+SYS_PUTC:
+    STA UART_TX
+    JMP SYS_RETURN
+
+SYS_TASK_ID:
+    LDA TASK_CURSOR
+    JMP SYS_RETURN
+
+SYS_YIELD:
+    JMP TASK_YIELD
+
+SYS_EXIT:
+    JMP TASK_EXIT
 
 ; Shared uppercase hexadecimal nibble parser. The macro supplies the input
 ; character and a return address; this routine converts 0-9/A-F to 00-0F.
