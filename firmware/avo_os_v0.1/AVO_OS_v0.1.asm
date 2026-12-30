@@ -1032,6 +1032,10 @@ SYS_CALL:
     LDI B, 06
     SUB
     JZ SYS_CALL_PRINTLN
+    LDA SYS_SERVICE
+    LDI B, 07
+    SUB
+    JZ SYS_CALL_GETC
     LDI A, 01
     STA SYS_ERROR
     STA SYS_RESULT
@@ -1054,6 +1058,23 @@ SYS_CALL_YIELD:
 
 SYS_CALL_EXIT:
     JMP TASK_EXIT
+
+; SYS_GETC (service 07): UART RX returns zero when its input queue is empty.
+; Non-blocking; SYS_ERROR=0 with nonzero byte in SYS_RESULT, or 2 when empty.
+; Because zero is the hardware empty sentinel, a NUL byte cannot be represented.
+SYS_CALL_GETC:
+    LDA UART_RX
+    STA SYS_RESULT
+    LDB ZERO
+    SUB
+    JZ SYS_GETC_EMPTY
+    LDI A, 00
+    STA SYS_ERROR
+    JMP SYS_RETURN
+SYS_GETC_EMPTY:
+    LDI A, 02
+    STA SYS_ERROR
+    JMP SYS_RETURN
 
 SYS_CALL_PRINT:
     LDI A, 00
