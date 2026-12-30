@@ -1550,7 +1550,8 @@ TASK_ADD_ADDRESS:
     PARSE_HEX_BYTE 5, 6, TASK_ADDR_HI
     PARSE_HEX_BYTE 7, 8, TASK_ADDR_LO
     ; Task code is restricted to user SRAM 0x8000–0x8FFF.
-    ; 0x9000–0x9FFF is reserved for OS state, trampolines and MMIO.
+    ; Do not dispatch into 0x9000–0x9FFF: OS state, trampolines and MMIO live there.
+    ; Keep task code/data below 0x9000 so shell state cannot be overwritten.
     LDA TASK_ADDR_HI
     LDI B, 80
     SUB
