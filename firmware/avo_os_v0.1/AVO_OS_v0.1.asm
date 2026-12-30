@@ -1549,25 +1549,14 @@ TASK_SLOT_VALID:
 TASK_ADD_ADDRESS:
     PARSE_HEX_BYTE 5, 6, TASK_ADDR_HI
     PARSE_HEX_BYTE 7, 8, TASK_ADDR_LO
-    ; Only SRAM task entry points are accepted (0x8000–0x9FFF).
+    ; Task code is restricted to user SRAM 0x8000–0x8FFF.
+    ; 0x9000–0x9FFF is reserved for OS state, trampolines and MMIO.
     LDA TASK_ADDR_HI
     LDI B, 80
     SUB
     JN BAD_HEX
     LDA TASK_ADDR_HI
-    LDI B, A0
-    SUB
-    JN TASK_ADDRESS_CHECK_MMIO
-    JMP BAD_HEX
-TASK_ADDRESS_CHECK_MMIO:
-    LDA TASK_ADDR_HI
-    LDI B, 9F
-    SUB
-    JZ TASK_ADDRESS_LAST_PAGE
-    JMP TASK_ADDRESS_VALID
-TASK_ADDRESS_LAST_PAGE:
-    LDA TASK_ADDR_LO
-    LDI B, FD
+    LDI B, 90
     SUB
     JN TASK_ADDRESS_VALID
     JMP BAD_HEX
