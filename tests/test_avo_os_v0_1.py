@@ -547,6 +547,8 @@ def test_system_api(source, source_path):
         source_path=source_path,
     )
     cpu = CPU(memory)
+    # The boot routine normally installs this RAM indirect-JMP trampoline.
+    cpu.m[0x9AD0] = 0xC0
 
     # Returning API calls use the shared RAM trampoline at 9AD0:
     # JMP [9AD1:9AD2]. Verify PUTC returns to the caller's continuation.
