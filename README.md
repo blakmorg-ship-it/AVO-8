@@ -12,6 +12,7 @@ This repository contains the AVO Lang v0.13 development preview and AVO MacroAss
 - [Development status](DEVELOPMENT_STATUS_v0.13.md)
 - [Validation report](VALIDATION_REPORT_v0.13.md)
 - [AVO-8 optional task watchdog design](AVO8_WATCHDOG_DESIGN.md)
+- [AVO-8 system timer design proposal](AVO8_SYSTEM_TIMER_DESIGN.md)
 
 ## Build
 
