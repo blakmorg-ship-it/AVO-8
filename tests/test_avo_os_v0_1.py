@@ -37,6 +37,10 @@ def main():
     boot = drain_from_reset(cpu, idle)
     check(b"AVO-OS v0.1" in boot, f"boot banner missing; output={boot!r}; pc={cpu.pc:04X}; idle={idle:04X}")
     check(boot.endswith(b"> "), "boot prompt missing")
+    check(cpu.m[0x9AE0] == 0x80 and cpu.m[0x9AE3] == 0xC0 and
+          cpu.m[0x9AE4] == (labels["SYS_PRINT_BYTE"] & 0xFF) and
+          cpu.m[0x9AE5] == (labels["SYS_PRINT_BYTE"] >> 8),
+          "boot did not initialize the SYS_PRINT indirect-read trampoline")
 
     def send(payload):
         cpu.rx.extend(payload)
