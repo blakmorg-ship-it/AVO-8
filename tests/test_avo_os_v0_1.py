@@ -418,6 +418,8 @@ def main():
     check(b"Unknown" in out, "unknown command response missing")
     check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
 
+    test_optional_watchdog(source, source_path)
+
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
     print("PASS: cooperative four-slot scheduler / TA / TD / TL / TI / TC / dispatch and yield counters / TASK_YIELD")
@@ -427,7 +429,76 @@ def main():
     print("PASS: backspace, middle insertion and Delete editing")
     print("PASS: hexadecimal POKE / READ / W / G / FILL / COPY / CHECKSUM / SEARCH and invalid-digit rejection")
     print("PASS: unknown command")
-    print("AVO-OS v0.1 emulator smoke tests: 7/7 passed")
+    print("PASS: optional hardware watchdog / CPU reset / culprit-slot report")
+    print("AVO-OS v0.1 emulator smoke tests: 8/8 passed")
+
+
+def test_optional_watchdog(source, source_path):
+    # The normal ROM remains compatible with boards without the watchdog
+    # circuit. Build a second test image with the optional feature enabled.
+    marker = "WATCHDOG_HW EQU 0"
+    check(source.count(marker) == 1, "watchdog build switch missing or duplicated")
+    watchdog_source = source.replace(marker, "WATCHDOG_HW EQU 1")
+    memory, labels, variables, _initials, _listing = assemble(
+        watchdog_source, mode="rom", default_origin=0x0000, var_origin=0x9000,
+        source_path=source_path,
+    )
+    cpu = CPU(memory, watchdog_timeout_steps=80)
+    idle = labels["INPUT_POLL"]
+
+    boot = drain_from_reset(cpu, idle)
+    check(b"> " in boot and b"WDT RESET SLOT" not in boot,
+          f"cold boot reported a false watchdog reset: {boot!r}")
+    check(cpu.read_mem(0x9FFE) == 0xA0,
+          f"watchdog did not boot disarmed with a clear cause: {cpu.read_mem(0x9FFE):02X}")
+
+    task_yield = labels["TASK_YIELD"]
+
+    def send(payload):
+        cpu.rx.extend(payload)
+        result = cpu.run(start=cpu.pc, stop_on_idle=True, idle_pc=idle)
+        check(result == "IDLE", f"watchdog test command did not return to prompt: {result}")
+        output = bytes(cpu.output)
+        cpu.output.clear()
+        return output
+
+    # A task that immediately yields must disarm the watchdog cleanly.
+    cpu.m[0x8100:0x8103] = [
+        0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF
+    ]
+    out = send(b"TA 0 8100\r")
+    check(b"OK" in out, f"watchdog test task registration failed: {out!r}")
+    result = cpu.run(start=labels["SCHED_POLL"], stop_on_idle=True, idle_pc=idle)
+    check(result == "IDLE", f"yielding task unexpectedly tripped watchdog: {result}")
+    check(not cpu.watchdog_armed and not cpu.watchdog_reset_cause,
+          "TASK_YIELD did not disarm the watchdog without setting reset cause")
+    check(cpu.m[variables["TASK0_RUNS"]] == 1 and
+          cpu.m[variables["TASK0_YIELDS"]] == 1,
+          "watchdog-enabled yielding task did not update scheduler counters")
+
+    # Replace the task with a tight self-loop. The external watchdog must
+    # reset the CPU, while SRAM retains TASK_CURSOR for post-reset diagnosis.
+    cpu.m[0x8100:0x8103] = [0xC0, 0x00, 0x81]
+    out = send(b"TA 0 8100\r")
+    check(b"OK" in out, f"watchdog hang-test task registration failed: {out!r}")
+    cpu.m[variables["TASK_CURSOR"]] = 0
+    result = cpu.run(start=labels["SCHED_POLL"], max_steps=50000)
+    check(result == "WATCHDOG_RESET",
+          f"non-yielding task was not reset by watchdog: {result}")
+    check(cpu.watchdog_reset_cause and not cpu.watchdog_armed and
+          cpu.watchdog_resets == 1,
+          "watchdog timeout did not latch cause and disarm after reset")
+    check(cpu.m[variables["TASK_CURSOR"]] == 0,
+          "watchdog reset did not preserve the active task slot in SRAM")
+
+    cpu.output.clear()
+    boot = drain_from_reset(cpu, idle)
+    check(b"WDT RESET SLOT=00" in boot,
+          f"boot did not identify slot 0 after watchdog reset: {boot!r}")
+    check(not cpu.watchdog_reset_cause and cpu.read_mem(0x9FFE) == 0xA0,
+          "boot did not clear the sticky watchdog reset cause")
+    check(cpu.m[variables["TASK0_ACTIVE"]] == 0,
+          "boot left the pre-reset task registered")
 
 
 def drain_from_reset(cpu, idle):
