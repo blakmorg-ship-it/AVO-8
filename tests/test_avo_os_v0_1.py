@@ -144,6 +144,10 @@ def main():
     yield_bytes = f"{task_yield & 0xFF:02X} {(task_yield >> 8) & 0xFF:02X}"
     check(demo.count(yield_bytes) == 2,
           f"two-task demo jump operands do not match TASK_YIELD={task_yield:04X}: {yield_bytes!r}")
+    exit_demo = (ROOT / "examples/avo_os_task_exit.asm").read_text(encoding="utf-8")
+    exit_bytes = f"{labels['TASK_EXIT'] & 0xFF:02X} {(labels['TASK_EXIT'] >> 8) & 0xFF:02X}"
+    check(exit_demo.count(exit_bytes) == 1,
+          f"one-shot task demo jump operand does not match TASK_EXIT={labels['TASK_EXIT']:04X}: {exit_bytes!r}")
     cpu.m[0x8200] = 0
     cpu.m[0x8100:0x810A] = [
         0x80, 0x00, 0x82,  # LDA 8200
