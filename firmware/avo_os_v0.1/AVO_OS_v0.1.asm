@@ -528,6 +528,8 @@ VAR SYS_ARG0
 VAR SYS_ARG1
 VAR SYS_RESULT
 VAR SYS_ERROR
+VAR SYS_LENGTH
+VAR SYS_PRINT_MODE
 
 BOOT:
     ; Preserve the slot that was active when an external watchdog reset fired.
@@ -691,6 +693,19 @@ BOOT_WATCHDOG_DONE:
     LDI A, 00
     STA 9AD1
     STA 9AD2
+
+    ; SYS_PRINT indirect byte reader: LDA [9AE1:9AE2]; JMP [9AE4:9AE5].
+    LDI A, 80
+    STA 9AE0
+    LDI A, 00
+    STA 9AE1
+    STA 9AE2
+    LDI A, C0
+    STA 9AE3
+    LDA SYS_PRINT_BYTE_RETURN
+    STA 9AE4
+    LDA SYS_PRINT_BYTE_RETURN+1
+    STA 9AE5
 
     ; Dynamic write trampoline used by W: STA [9AA1:9AA2], JMP [9AA4:9AA5].
     LDI A, 60
@@ -1009,6 +1024,14 @@ SYS_CALL:
     LDI B, 04
     SUB
     JZ SYS_CALL_EXIT
+    LDA SYS_SERVICE
+    LDI B, 05
+    SUB
+    JZ SYS_CALL_PRINT
+    LDA SYS_SERVICE
+    LDI B, 06
+    SUB
+    JZ SYS_CALL_PRINTLN
     LDI A, 01
     STA SYS_ERROR
     STA SYS_RESULT
@@ -1031,6 +1054,66 @@ SYS_CALL_YIELD:
 
 SYS_CALL_EXIT:
     JMP TASK_EXIT
+
+SYS_CALL_PRINT:
+    LDI A, 00
+    STA SYS_PRINT_MODE
+    JMP SYS_PRINT_START
+
+SYS_CALL_PRINTLN:
+    LDI A, 01
+    STA SYS_PRINT_MODE
+    JMP SYS_PRINT_START
+
+; SYS_ARG0/1 = 16-bit source pointer, SYS_LENGTH = byte count.
+; The dedicated 9AE0 reader has its own continuation and does not touch
+; SYS_RETURN, so the public caller return address remains intact.
+SYS_PRINT_START:
+    LDA SYS_ARG0
+    STA 9AE1
+    LDA SYS_ARG1
+    STA 9AE2
+SYS_PRINT_LOOP:
+    LDA SYS_LENGTH
+    LDB ZERO
+    SUB
+    JZ SYS_PRINT_DONE
+    LDA SYS_PRINT_BYTE_RETURN
+    STA 9AE4
+    LDA SYS_PRINT_BYTE_RETURN+1
+    STA 9AE5
+    JMP 9AE0
+SYS_PRINT_BYTE:
+    STA UART_TX
+    LDA SYS_LENGTH
+    DEC
+    STA SYS_LENGTH
+    LDA SYS_ARG0
+    INC
+    STA SYS_ARG0
+    JZ SYS_PRINT_INC_HIGH
+    JMP SYS_PRINT_LOOP
+SYS_PRINT_INC_HIGH:
+    LDA SYS_ARG1
+    INC
+    STA SYS_ARG1
+    JMP SYS_PRINT_LOOP
+SYS_PRINT_DONE:
+    LDA SYS_PRINT_MODE
+    LDB ZERO
+    SUB
+    JZ SYS_PRINT_RETURN
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+SYS_PRINT_RETURN:
+    LDI A, 00
+    STA SYS_RESULT
+    JMP SYS_RETURN
+
+SYS_PRINT_BYTE_RETURN:
+    DW SYS_PRINT_BYTE
 
 SYS_TASK_ID:
     LDA TASK_CURSOR
