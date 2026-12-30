@@ -525,6 +525,7 @@ def main():
     check(out.count(b"> ") == 1, "LF-only Enter produced unexpected prompt count")
 
     test_system_api(source, source_path)
+    test_system_api_v0_2(source, source_path)
     test_optional_watchdog(source, source_path)
 
     print("PASS: boot banner and prompt")
@@ -581,6 +582,53 @@ def test_system_api(source, source_path):
     result = cpu.run(start=labels["SYS_EXIT"], stop=labels["INPUT_POLL"])
     check(result == "STOP" and cpu.m[variables["TASK2_ACTIVE"]] == 2,
           "SYS_EXIT did not mark the current task DONE")
+
+
+def test_system_api_v0_2(source, source_path):
+    memory, labels, variables, _initials, _listing = assemble(
+        source, mode="rom", default_origin=0x0000, var_origin=0x9000,
+        source_path=source_path,
+    )
+    cpu = CPU(memory)
+    cpu.m[0x9AD0] = 0xC0
+
+    # SYS_CALL service 1: transmit SYS_ARG0 and return to the caller.
+    cpu.m[variables["SYS_ARG0"]] = ord("Q")
+    cpu.m[0x9AD1:0x9AD3] = [0x00, 0x82]
+    result = cpu.run(start=labels["SYS_CALL"], stop=0x8200)
+    check(result == "STOP" and cpu.pc == 0x8200,
+          f"SYS_CALL/PUTC did not return: {result}, pc={cpu.pc:04X}")
+    check(bytes(cpu.output).endswith(b"Q"), "SYS_CALL/PUTC transmitted wrong byte")
+    check(cpu.m[variables["SYS_RESULT"]] == 0 and
+          cpu.m[variables["SYS_ERROR"]] == 0,
+          "SYS_CALL/PUTC did not clear result/error")
+
+    # Service 2 returns the currently selected task slot in SYS_RESULT.
+    cpu.m[variables["TASK_CURSOR"]] = 2
+    cpu.m[0x9AD1:0x9AD3] = [0x01, 0x82]
+    cpu.a = 2
+    result = cpu.run(start=labels["SYS_CALL"], stop=0x8201)
+    check(result == "STOP" and cpu.m[variables["SYS_RESULT"]] == 2,
+          "SYS_CALL/TASK_ID returned wrong slot")
+
+    # Unknown service returns error 1 without jumping to an invalid target.
+    cpu.m[0x9AD1:0x9AD3] = [0x02, 0x82]
+    cpu.a = 0xFE
+    result = cpu.run(start=labels["SYS_CALL"], stop=0x8202)
+    check(result == "STOP" and cpu.pc == 0x8202 and
+          cpu.m[variables["SYS_ERROR"]] == 1 and
+          cpu.m[variables["SYS_RESULT"]] == 1,
+          "SYS_CALL did not report unknown service")
+
+    # Non-returning service IDs preserve the v0.1 scheduler semantics.
+    cpu.m[variables["TASK_CURSOR"]] = 1
+    result = cpu.run(start=labels["SYS_CALL"], stop=labels["INPUT_POLL"])
+    check(result == "STOP" and cpu.m[variables["TASK1_YIELDS"]] == 1,
+          "SYS_CALL/YIELD did not enter scheduler")
+    cpu.m[variables["TASK_CURSOR"]] = 3
+    result = cpu.run(start=labels["SYS_CALL"], stop=labels["INPUT_POLL"])
+    check(result == "STOP" and cpu.m[variables["TASK3_ACTIVE"]] == 2,
+          "SYS_CALL/EXIT did not mark task DONE")
 
 
 def test_optional_watchdog(source, source_path):
