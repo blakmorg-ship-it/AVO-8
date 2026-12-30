@@ -66,7 +66,7 @@ The target timeout is approximately 2 seconds. Use a timebase independent of the
 - CD4060 with a 32.768 kHz watch crystal as its oscillator.
 - Use the CD4060 `Q14` output (nominally 2 Hz).
 - Feed that into a 74HC4040 binary counter. Reset the 4040 when the watchdog is armed or disarmed.
-- Use the 4040 `Q2` output as the timeout indication. Its first rising transition occurs on the fourth incoming clock edge, giving approximately 1.5–2 seconds from ARM depending on the phase of the free-running CD4060 output.
+- Use the 74HC4040 `Q3` output (divide-by-8) as the timeout indication. Its first rising transition occurs on the fourth incoming clock edge, giving approximately 1.5–2 seconds from ARM depending on the phase of the free-running CD4060 output.
 
 The CD4060 oscillator should remain running continuously. ARM resets only the 4040 countdown, not the crystal oscillator.
 
