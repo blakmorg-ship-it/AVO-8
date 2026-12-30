@@ -25,7 +25,7 @@ Fixed ranges omitted from user allocation:
 
 - `9000–902C`: monitor/system RAM (45 bytes).
 - `9A00–9A45`: Monitor Plus RAM trampolines and support (70 bytes).
-- `9FFD–9FFF`: UART/system I/O (3 bytes).
+- `9FFD–9FFF`: UART/system I/O (3 bytes); `0x9FFE` is reserved for the optional external task watchdog and is not ordinary RAM when that hardware is fitted.
 
 These ranges total 118 bytes of the 8192-byte SRAM; 8074 bytes remain before optional per-feature reservations.
 
