@@ -59,9 +59,9 @@ The counter wraps from `0xFF` to `0x00`. Compute elapsed ticks modulo 256:
 
 For deadline checks, use an 8-bit signed difference:
 
-`remaining = deadline - now`
+`difference = now - deadline`
 
-A negative result means the deadline is still in the future; zero or a positive result means it has been reached. This is unambiguous only when every requested delay is in the range 0–127 ticks and software checks the deadline before the counter can advance another 128 ticks beyond it.
+A negative result (`N=1`) means the deadline is still in the future; zero (`Z=1`) or a positive result (`N=0`, `Z=0`) means it has been reached. This is unambiguous only when every requested delay is in the range 0–127 ticks and software checks the deadline before the counter can advance another 128 ticks beyond it.
 
 At 8 Hz, the safe single-delay range is therefore up to 15.875 seconds. Longer waits should be split into smaller intervals. Do not use absolute tick values as wall-clock time.
 
