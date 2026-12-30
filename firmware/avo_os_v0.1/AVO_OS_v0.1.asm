@@ -5,6 +5,7 @@
 
 CPU_FREQ_HZ EQU 50000d
 
+; Watchdog MMIO protocol: A5=arm, 5A=disarm, C3=clear reset-cause latch.
 ; Optional external watchdog hardware. Leave disabled until the 9FFE circuit
 ; is installed and wired to the CPU reset input.
 WATCHDOG_HW EQU 0
