@@ -1078,6 +1078,11 @@ SYS_PRINT_LOOP:
     LDB ZERO
     SUB
     JZ SYS_PRINT_DONE
+    ; Refresh the indirect LDA operand after advancing the source pointer.
+    LDA SYS_ARG0
+    STA 9AE1
+    LDA SYS_ARG1
+    STA 9AE2
     LDA SYS_PRINT_BYTE_RETURN
     STA 9AE4
     LDA SYS_PRINT_BYTE_RETURN+1
