@@ -306,6 +306,59 @@ def main():
     check(cpu.m[variables["TASK1_YIELDS"]] == 0,
           "re-registering a task did not reset its yield count")
 
+    # TASK_EXIT permanently completes the current slot without counting a yield.
+    task_exit = labels["TASK_EXIT"]
+    cpu.m[0x8202] = 0
+    cpu.m[0x8120:0x812A] = [
+        0x80, 0x02, 0x82,  # LDA 8202
+        0xA0,              # INC A
+        0x60, 0x02, 0x82,  # STA 8202
+        0xC0, task_exit & 0xFF, (task_exit >> 8) & 0xFF,
+    ]
+    out = send(b"TA 2 8120\r")
+    check(b"OK" in out and cpu.m[variables["TASK2_ACTIVE"]] == 1,
+          f"TA did not activate one-shot task 2: {out!r}")
+    cpu.m[variables["TASK_CURSOR"]] = 2
+    result = cpu.run(start=labels["SCHED_POLL"], stop=0x8120)
+    check(result == "STOP" and cpu.pc == 0x8120,
+          f"scheduler did not dispatch one-shot task: {result}, pc={cpu.pc:04X}")
+    result = cpu.run(start=cpu.pc, stop=task_exit)
+    check(result == "STOP" and cpu.m[0x8202] == 1,
+          f"one-shot task did not reach TASK_EXIT after its work: {result}")
+    result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
+    check(result == "STOP", f"TASK_EXIT did not return to input loop: {result}")
+    check(cpu.m[variables["TASK2_ACTIVE"]] == 2,
+          "TASK_EXIT did not mark slot 2 DONE")
+    check(cpu.m[variables["TASK2_RUNS"]] == 1,
+          "TASK_EXIT changed or lost the dispatch count")
+    check(cpu.m[variables["TASK2_YIELDS"]] == 0,
+          "TASK_EXIT incorrectly incremented the yield count")
+    out = send(b"TL\r")
+    check(b"2 DONE 8120 R=01" in out,
+          f"TL did not show a completed task: {out!r}")
+    out = send(b"TI 2\r")
+    check(b"2 DONE 8120 R=01 Y=00" in out,
+          f"TI did not preserve completed task details: {out!r}")
+
+    # A DONE slot is skipped even if the round-robin cursor reaches it again.
+    cpu.m[variables["TASK_CURSOR"]] = 2
+    result = cpu.run(start=labels["SCHED_POLL"], stop=labels["INPUT_POLL"])
+    check(result == "STOP" and cpu.m[variables["TASK2_RUNS"]] == 1 and
+          cpu.m[0x8202] == 1,
+          "scheduler dispatched a DONE task again")
+
+    out = send(b"TD 2\r")
+    check(b"OK" in out and cpu.m[variables["TASK2_ACTIVE"]] == 0,
+          f"TD did not change DONE to OFF: {out!r}")
+    check(cpu.m[variables["TASK2_RUNS"]] == 1 and
+          cpu.m[variables["TASK2_YIELDS"]] == 0,
+          "TD unexpectedly changed completed task counters")
+    out = send(b"TA 2 8120\r")
+    check(b"OK" in out and cpu.m[variables["TASK2_ACTIVE"]] == 1 and
+          cpu.m[variables["TASK2_RUNS"]] == 0 and
+          cpu.m[variables["TASK2_YIELDS"]] == 0,
+          "TA did not re-arm a completed task with fresh counters")
+
     out = send(b"TC 0\r")
     check(b"Err" in out, f"TC accepted an unexpected argument: {out!r}")
     # Seed every slot with a runnable, yielding task, then verify TC clears
@@ -422,7 +475,7 @@ def main():
 
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
-    print("PASS: cooperative four-slot scheduler / TA / TD / TL / TI / TC / dispatch and yield counters / TASK_YIELD")
+    print("PASS: cooperative four-slot scheduler / TA / TD / TL / TI / TC / TASK_YIELD / TASK_EXIT / DONE state")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
