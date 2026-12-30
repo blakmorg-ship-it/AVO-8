@@ -526,6 +526,7 @@ def main():
 
     test_system_api(source, source_path)
     test_system_api_v0_2(source, source_path)
+    test_system_api_print(source, source_path)
     test_optional_watchdog(source, source_path)
 
     print("PASS: boot banner and prompt")
@@ -632,6 +633,51 @@ def test_system_api_v0_2(source, source_path):
     result = cpu.run(start=labels["SYS_CALL"], stop=labels["INPUT_POLL"])
     check(result == "STOP" and cpu.m[variables["TASK3_ACTIVE"]] == 2,
           "SYS_CALL/EXIT did not mark task DONE")
+
+
+def test_system_api_print(source, source_path):
+    memory, labels, variables, _initials, _listing = assemble(
+        source, mode="rom", default_origin=0x0000, var_origin=0x9000,
+        source_path=source_path,
+    )
+    cpu = CPU(memory)
+    cpu.m[0x9AD0] = 0xC0
+    # The boot-installed byte reader is reproduced for this isolated test.
+    cpu.m[0x9AE0:0x9AE6] = [0x80, 0x00, 0x83, 0xC0, 0x00, 0x82]
+
+    def invoke(service, pointer, length, stop):
+        cpu.m[variables["SYS_ARG0"]] = pointer & 0xFF
+        cpu.m[variables["SYS_ARG1"]] = pointer >> 8
+        cpu.m[variables["SYS_LENGTH"]] = length
+        cpu.a = service
+        cpu.m[0x9AD1:0x9AD3] = [stop & 0xFF, stop >> 8]
+        result = cpu.run(start=labels["SYS_CALL"], stop=stop)
+        check(result == "STOP" and cpu.pc == stop,
+              f"SYS_PRINT service {service} did not return: {result}, pc={cpu.pc:04X}")
+
+    cpu.m[0x8300:0x8303] = b"ABC"
+    invoke(5, 0x8300, 3, 0x8200)
+    check(bytes(cpu.output).endswith(b"ABC"),
+          f"SYS_PRINT output mismatch: {bytes(cpu.output)!r}")
+    check(cpu.m[variables["SYS_LENGTH"]] == 0,
+          "SYS_PRINT did not consume the requested length")
+    check(cpu.m[variables["SYS_RESULT"]] == 0 and
+          cpu.m[variables["SYS_ERROR"]] == 0,
+          "SYS_PRINT result/error mismatch")
+
+    cpu.output.clear()
+    cpu.m[0x83FF] = ord("X")
+    cpu.m[0x8400] = ord("Y")
+    invoke(6, 0x83FF, 2, 0x8201)
+    check(bytes(cpu.output) == b"XY\r\n",
+          f"SYS_PRINTLN failed across a page boundary: {bytes(cpu.output)!r}")
+
+    cpu.output.clear()
+    cpu.m[variables["SYS_LENGTH"]] = 0
+    invoke(5, 0x8300, 0, 0x8202)
+    check(bytes(cpu.output) == b"", "zero-length SYS_PRINT emitted data")
+    invoke(6, 0x8300, 0, 0x8203)
+    check(bytes(cpu.output) == b"\r\n", "zero-length SYS_PRINTLN did not emit CRLF")
 
 
 def test_optional_watchdog(source, source_path):
