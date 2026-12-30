@@ -46,13 +46,13 @@ def main():
         return data
 
     out = send(b"HELP\r\n")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, f"HELP response missing; output={out!r}; pc={cpu.pc:04X}; A={cpu.a:02X}; B={cpu.b:02X}; len={cpu.m[0x9001]:02X}; buf={bytes(cpu.m[0x9002:0x9006])!r}; trampoline={bytes(cpu.m[0x9A10:0x9A16])!r}")
     check(out.count(b"> ") == 1, "CRLF produced duplicate prompt after HELP")
 
     out = send(b"H\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, "H help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, "H help alias failed")
     out = send(b"?\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, "? help alias failed")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, "? help alias failed")
 
     out = send(b"VER\r\n")
     check(b"AVO-OS v0.1" in out, "VER response missing")
@@ -90,7 +90,7 @@ def main():
               f"Down history length mismatch for {expected!r}")
 
     out = send(b"HEXX\x08\x08LP\r")
-    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC" in out, "backspace editing did not restore HELP")
+    check(b"HELP VER CLS D R P W F C K S G TA TD TL TC TI" in out, "backspace editing did not restore HELP")
     check(out.count(b"> ") == 1, "CR-only Enter produced unexpected prompt count")
 
     send(b"ABCD")
@@ -158,12 +158,14 @@ def main():
             f"TA execution failed: {exc}; pc={cpu.pc:04X}; "
             f"9AB0={bytes(cpu.m[0x9AB0:0x9AB6]).hex()}; "
             f"9AD0={bytes(cpu.m[0x9AD0:0x9AD3]).hex()}; "
-            f"task_state={bytes(cpu.m[variables['TASK_CURSOR']:variables['TASK3_RUNS']+1]).hex()}"
+            f"task_state={bytes(cpu.m[variables['TASK_CURSOR']:variables['TASK3_YIELDS']+1]).hex()}"
         ) from exc
     check(b"OK" in out, f"TA failed to register task 0: {out!r}")
     check(cpu.m[variables["TASK0_ACTIVE"]] == 1, "TA did not activate task slot 0")
     check(cpu.m[variables["TASK0_RUNS"]] == 0,
           "TA did not reset the registered task's dispatch count")
+    check(cpu.m[variables["TASK0_YIELDS"]] == 0,
+          "TA did not reset the registered task's yield count")
     check(cpu.m[variables["TASK0_LO"]] == 0x00 and
           cpu.m[variables["TASK0_HI"]] == 0x81,
           "TA stored an incorrect task entry address")
@@ -174,6 +176,16 @@ def main():
     check(b"1 OFF 0000 R=00" in out and b"2 OFF 0000 R=00" in out and
           b"3 OFF 0000 R=00" in out,
           f"TL did not show inactive slots and their zero dispatch counts: {out!r}")
+    out = send(b"TI 0\r")
+    check(b"0 ON 8100 R=00 Y=00" in out,
+          f"TI did not show detailed slot 0 information: {out!r}")
+    out = send(b"TI 3\r")
+    check(b"3 OFF 0000 R=00 Y=00" in out,
+          f"TI did not show detailed information for inactive slot 3: {out!r}")
+    out = send(b"TI 4\r")
+    check(b"Err" in out, f"TI accepted invalid slot 4: {out!r}")
+    out = send(b"TI 00\r")
+    check(b"Err" in out, f"TI accepted an extra slot digit: {out!r}")
 
     result = cpu.run(start=cpu.pc, stop=0x8100)
     check(result == "STOP" and cpu.pc == 0x8100,
@@ -185,6 +197,11 @@ def main():
           "scheduler did not count the first dispatch of task 0")
     result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
     check(result == "STOP", "TASK_YIELD did not return to the UART input loop")
+    check(cpu.m[variables["TASK0_YIELDS"]] == 1,
+          "TASK_YIELD did not increment slot 0 yield counter")
+    out = send(b"TI 0\r")
+    check(b"0 ON 8100 R=01 Y=01" in out,
+          f"TI did not report first task launch and yield: {out!r}")
     result = cpu.run(start=cpu.pc, stop=0x8100)
     check(result == "STOP" and cpu.pc == 0x8100,
           f"scheduler did not revisit task 0 after a round-robin scan: result={result}, pc={cpu.pc:04X}")
@@ -193,6 +210,13 @@ def main():
           f"task 0 did not complete its second step: counter={cpu.m[0x8200]}")
     check(cpu.m[variables["TASK0_RUNS"]] == 2,
           "scheduler did not count the second dispatch of task 0")
+    result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
+    check(result == "STOP", "second task 0 step did not yield to input loop")
+    check(cpu.m[variables["TASK0_YIELDS"]] == 2,
+          "second TASK_YIELD did not increment slot 0 yield counter")
+    out = send(b"TI 0\r")
+    check(b"0 ON 8100 R=02 Y=02" in out,
+          f"TI did not report second task launch and yield: {out!r}")
 
     # Dispatch count is an 8-bit value and wraps naturally from FF to 00.
     cpu.m[variables["TASK0_RUNS"]] = 0xFF
@@ -206,12 +230,16 @@ def main():
     check(result == "STOP", "task 0 did not run during dispatch-count wraparound test")
     result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
     check(result == "STOP", "wraparound test task did not yield to input loop")
+    check(cpu.m[variables["TASK0_YIELDS"]] == 3,
+          "wraparound task yield did not increment slot 0 yield counter")
 
     out = send(b"TD 0\r")
     check(b"OK" in out, f"TD failed to disable task 0: {out!r}")
     check(cpu.m[variables["TASK0_ACTIVE"]] == 0, "TD did not clear task slot 0")
     check(cpu.m[variables["TASK0_RUNS"]] == 0,
           "TD unexpectedly changed the accumulated dispatch count")
+    check(cpu.m[variables["TASK0_YIELDS"]] == 3,
+          "TD unexpectedly changed the accumulated yield count")
     # Two independent tasks must both make progress during round-robin dispatch.
     cpu.m[0x8200] = 0
     cpu.m[0x8201] = 0
@@ -227,10 +255,14 @@ def main():
     check(b"OK" in out, f"TA failed to register task 0 in two-task test: {out!r}")
     check(cpu.m[variables["TASK0_RUNS"]] == 0,
           "TA replacement did not reset task 0 dispatch count")
+    check(cpu.m[variables["TASK0_YIELDS"]] == 0,
+          "TA replacement did not reset task 0 yield count")
     out = send(b"TA 1 8110\r")
     check(b"OK" in out, f"TA failed to register task 1 in two-task test: {out!r}")
     check(cpu.m[variables["TASK1_RUNS"]] == 0,
           "TA registration did not initialize task 1 dispatch count")
+    check(cpu.m[variables["TASK1_YIELDS"]] == 0,
+          "TA registration did not initialize task 1 yield count")
     cpu.m[variables["TASK_CURSOR"]] = 0
     out = send(b"TL\r")
     check(b"0 ON 8100 R=00" in out and b"1 ON 8110 R=00" in out,
@@ -244,35 +276,45 @@ def main():
         check(result == "STOP" and cpu.m[counter_addr] == 1,
               f"task {slot} did not increment its own counter: {cpu.m[counter_addr]}")
         run_var = variables[f"TASK{slot}_RUNS"]
+        yield_var = variables[f"TASK{slot}_YIELDS"]
         check(cpu.m[run_var] == 1,
               f"scheduler did not count the dispatch of task {slot}")
         result = cpu.run(start=cpu.pc, stop=labels["INPUT_POLL"])
         check(result == "STOP", f"task {slot} did not yield to input loop")
+        check(cpu.m[yield_var] == 1,
+              f"scheduler did not count TASK_YIELD for task {slot}")
     check(cpu.m[0x8200] == 1 and cpu.m[0x8201] == 1,
           "two-task round-robin did not update both independent counters")
     out = send(b"TL\r")
     check(b"0 ON 8100 R=01" in out and b"1 ON 8110 R=01" in out,
           f"TL did not show incremented dispatch counts: {out!r}")
+    out = send(b"TI 1\r")
+    check(b"1 ON 8110 R=01 Y=01" in out,
+          f"TI did not show slot 1 launch and yield counts: {out!r}")
     out = send(b"TD 1\r")
     check(b"OK" in out and cpu.m[variables["TASK1_ACTIVE"]] == 0,
           f"TD did not disable second task: {out!r}")
     check(cpu.m[variables["TASK1_RUNS"]] == 1,
           "TD did not preserve the disabled task's dispatch count")
+    check(cpu.m[variables["TASK1_YIELDS"]] == 1,
+          "TD did not preserve the disabled task's yield count")
     out = send(b"TA 1 8110\r")
     check(b"OK" in out and cpu.m[variables["TASK1_RUNS"]] == 0,
           "re-registering a task did not reset its dispatch count")
+    check(cpu.m[variables["TASK1_YIELDS"]] == 0,
+          "re-registering a task did not reset its yield count")
 
     out = send(b"TC 0\r")
     check(b"Err" in out, f"TC accepted an unexpected argument: {out!r}")
     # Seed every slot with a runnable, yielding task, then verify TC clears
     # state, entry addresses and the round-robin cursor.
     slot_vars = (
-        ("TASK0_ACTIVE", "TASK0_LO", "TASK0_HI", "TASK0_RUNS"),
-        ("TASK1_ACTIVE", "TASK1_LO", "TASK1_HI", "TASK1_RUNS"),
-        ("TASK2_ACTIVE", "TASK2_LO", "TASK2_HI", "TASK2_RUNS"),
-        ("TASK3_ACTIVE", "TASK3_LO", "TASK3_HI", "TASK3_RUNS"),
+        ("TASK0_ACTIVE", "TASK0_LO", "TASK0_HI", "TASK0_RUNS", "TASK0_YIELDS"),
+        ("TASK1_ACTIVE", "TASK1_LO", "TASK1_HI", "TASK1_RUNS", "TASK1_YIELDS"),
+        ("TASK2_ACTIVE", "TASK2_LO", "TASK2_HI", "TASK2_RUNS", "TASK2_YIELDS"),
+        ("TASK3_ACTIVE", "TASK3_LO", "TASK3_HI", "TASK3_RUNS", "TASK3_YIELDS"),
     )
-    for slot, (active_var, lo_var, hi_var, runs_var) in enumerate(slot_vars):
+    for slot, (active_var, lo_var, hi_var, runs_var, yields_var) in enumerate(slot_vars):
         address = 0x8100 + slot * 0x10
         cpu.m[address:address + 3] = [
             0xC0, task_yield & 0xFF, (task_yield >> 8) & 0xFF
@@ -281,18 +323,21 @@ def main():
         cpu.m[variables[lo_var]] = address & 0xFF
         cpu.m[variables[hi_var]] = address >> 8
         cpu.m[variables[runs_var]] = slot + 0x20
+        cpu.m[variables[yields_var]] = slot + 0x10
     cpu.m[variables["TASK_CURSOR"]] = 3
     out = send(b"TC\r")
     check(b"OK" in out, f"TC did not report success: {out!r}")
     check(cpu.m[variables["TASK_CURSOR"]] == 0,
           "TC did not reset the round-robin cursor")
-    for active_var, lo_var, hi_var, runs_var in slot_vars:
+    for active_var, lo_var, hi_var, runs_var, yields_var in slot_vars:
         check(cpu.m[variables[active_var]] == 0,
               f"TC left {active_var} enabled")
         check(cpu.m[variables[lo_var]] == 0 and cpu.m[variables[hi_var]] == 0,
               f"TC did not clear {lo_var}/{hi_var}")
         check(cpu.m[variables[runs_var]] == 0,
               f"TC did not clear dispatch counter {runs_var}")
+        check(cpu.m[variables[yields_var]] == 0,
+              f"TC did not clear yield counter {yields_var}")
 
     out = send(b"TA 4 8100\r")
     check(b"Err" in out, f"TA accepted out-of-range slot 4: {out!r}")
@@ -373,7 +418,7 @@ def main():
 
     print("PASS: boot banner and prompt")
     print("PASS: HELP / H / ? / VER / CLS / DUMP / memory commands")
-    print("PASS: cooperative four-slot scheduler / TA / TD / TL / TC / dispatch counters / TASK_YIELD")
+    print("PASS: cooperative four-slot scheduler / TA / TD / TL / TI / TC / dispatch and yield counters / TASK_YIELD")
     print("PASS: CRLF is treated as one Enter")
     print("PASS: four-entry Up/Down command history")
     print("PASS: CR-only and LF-only Enter")
