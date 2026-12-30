@@ -5,6 +5,34 @@
 
 CPU_FREQ_HZ EQU 50000d
 
+; Optional external watchdog hardware. Leave disabled until the 9FFE circuit
+; is installed and wired to the CPU reset input.
+WATCHDOG_HW EQU 0
+WDOG_REG EQU 9FFE
+WDOG_ARM EQU A5
+WDOG_DISARM EQU 5A
+WDOG_CLEAR_CAUSE EQU C3
+
+MACRO WATCHDOG_ARM_TASK
+    LDI A, WATCHDOG_HW
+    LDB ZERO
+    SUB
+    JZ %%WATCHDOG_SKIP
+    LDI A, WDOG_ARM
+    STA WDOG_REG
+%%WATCHDOG_SKIP:
+ENDM
+
+MACRO WATCHDOG_DISARM_TASK
+    LDI A, WATCHDOG_HW
+    LDB ZERO
+    SUB
+    JZ %%WATCHDOG_SKIP
+    LDI A, WDOG_DISARM
+    STA WDOG_REG
+%%WATCHDOG_SKIP:
+ENDM
+
 ; Convert one buffered ASCII hex digit to a numeric nibble.
 ; POS is a fixed LINEBUF offset; TARGET receives 00-0F.
 MACRO PARSE_HEX_NIBBLE, POS, TARGET
@@ -422,8 +450,34 @@ VAR TASK_INFO_HI
 VAR TASK_INFO_LO
 VAR TASK_INFO_RUNS
 VAR TASK_INFO_YIELDS
+VAR WD_RESET_CAUSE
+VAR WD_LAST_SLOT
 
 BOOT:
+    ; Preserve the slot that was active when an external watchdog reset fired.
+    ; SRAM survives a CPU reset; the watchdog cause is held in its own latch.
+    LDI A, FF
+    STA WD_LAST_SLOT
+    LDI A, 00
+    STA WD_RESET_CAUSE
+    LDI A, WATCHDOG_HW
+    LDB ZERO
+    SUB
+    JZ BOOT_WATCHDOG_DONE
+    LDA WDOG_REG
+    LDI B, 01
+    AND
+    STA WD_RESET_CAUSE
+    LDA WD_RESET_CAUSE
+    LDB ZERO
+    SUB
+    JZ BOOT_WATCHDOG_CLEAR
+    LDA TASK_CURSOR
+    STA WD_LAST_SLOT
+BOOT_WATCHDOG_CLEAR:
+    LDI A, WDOG_CLEAR_CAUSE
+    STA WDOG_REG
+BOOT_WATCHDOG_DONE:
     LDI A, 00
     STA SKIP_LF
     STA HIST_VALID
@@ -629,6 +683,47 @@ BOOT:
     STA UART_TX
     LDI A, 0A
     STA UART_TX
+    ; Report the task slot responsible for a watchdog reset, if any.
+    LDA WD_RESET_CAUSE
+    LDB ZERO
+    SUB
+    JZ BOOT_WATCHDOG_NOTICE_DONE
+    LDA WDT_RESET_TEXT+00
+    STA UART_TX
+    LDA WDT_RESET_TEXT+01
+    STA UART_TX
+    LDA WDT_RESET_TEXT+02
+    STA UART_TX
+    LDA WDT_RESET_TEXT+03
+    STA UART_TX
+    LDA WDT_RESET_TEXT+04
+    STA UART_TX
+    LDA WDT_RESET_TEXT+05
+    STA UART_TX
+    LDA WDT_RESET_TEXT+06
+    STA UART_TX
+    LDA WDT_RESET_TEXT+07
+    STA UART_TX
+    LDA WDT_RESET_TEXT+08
+    STA UART_TX
+    LDA WDT_RESET_TEXT+09
+    STA UART_TX
+    LDA WDT_RESET_TEXT+0A
+    STA UART_TX
+    LDA WDT_RESET_TEXT+0B
+    STA UART_TX
+    LDA WDT_RESET_TEXT+0C
+    STA UART_TX
+    LDA WDT_RESET_TEXT+0D
+    STA UART_TX
+    LDA WDT_RESET_TEXT+0E
+    STA UART_TX
+    PRINT_HEX_BYTE WD_LAST_SLOT
+    LDI A, 0D
+    STA UART_TX
+    LDI A, 0A
+    STA UART_TX
+BOOT_WATCHDOG_NOTICE_DONE:
     JMP PROMPT_BODY
 
 ; Each slot has an 8-bit dispatch counter: it increments at launch and wraps FF -> 00.
@@ -661,6 +756,7 @@ SCHED_SLOT_0:
     STA 9AD1
     LDA TASK0_HI
     STA 9AD2
+    WATCHDOG_ARM_TASK
     JMP 9AD0
 SCHED_SLOT_1:
     LDA TASK1_ACTIVE
@@ -674,6 +770,7 @@ SCHED_SLOT_1:
     STA 9AD1
     LDA TASK1_HI
     STA 9AD2
+    WATCHDOG_ARM_TASK
     JMP 9AD0
 SCHED_SLOT_2:
     LDA TASK2_ACTIVE
@@ -687,6 +784,7 @@ SCHED_SLOT_2:
     STA 9AD1
     LDA TASK2_HI
     STA 9AD2
+    WATCHDOG_ARM_TASK
     JMP 9AD0
 SCHED_SLOT_3:
     LDA TASK3_ACTIVE
@@ -700,12 +798,14 @@ SCHED_SLOT_3:
     STA 9AD1
     LDA TASK3_HI
     STA 9AD2
+    WATCHDOG_ARM_TASK
     JMP 9AD0
 
 ; Tasks return here voluntarily. No register context is saved.
-; Count a yield for the currently dispatched slot. Inactive-slot skips jump
-; directly to SCHED_ADVANCE and therefore do not affect yield statistics.
+; Disarm the hardware watchdog before accounting this successful yield.
+; Inactive-slot skips jump directly to SCHED_ADVANCE and never arm it.
 TASK_YIELD:
+    WATCHDOG_DISARM_TASK
     LDA TASK_CURSOR
     LDB ZERO
     SUB
@@ -3286,6 +3386,7 @@ D_CHAR: DB 44
 I_CHAR: DB 49
 Q_CHAR: DB 3F
 BANNER: DB "AVO-OS v0.1"
+WDT_RESET_TEXT: DB "WDT RESET SLOT="
 HELP_TEXT: DB "HELP VER CLS D R P W F C K S G TA TD TL TC TI"
 UNKNOWN_TEXT: DB "Unknown"
 OK_TEXT: DB "OK"
