@@ -21,6 +21,9 @@ def main():
         source, mode="rom", default_origin=0x0000, var_origin=0x9000,
         source_path=source_path,
     )
+    check(min(memory) == 0 and len(memory) == max(memory) + 1,
+          f"ROM image contains an unused address gap: min={min(memory):04X}, "
+          f"max={max(memory):04X}, emitted={len(memory)} bytes")
     cpu = CPU(memory)
     idle = labels["INPUT_POLL"]
 
