@@ -622,10 +622,12 @@ def test_system_api_v0_2(source, source_path):
 
     # Non-returning service IDs preserve the v0.1 scheduler semantics.
     cpu.m[variables["TASK_CURSOR"]] = 1
+    cpu.a = 3
     result = cpu.run(start=labels["SYS_CALL"], stop=labels["INPUT_POLL"])
     check(result == "STOP" and cpu.m[variables["TASK1_YIELDS"]] == 1,
           "SYS_CALL/YIELD did not enter scheduler")
     cpu.m[variables["TASK_CURSOR"]] = 3
+    cpu.a = 4
     result = cpu.run(start=labels["SYS_CALL"], stop=labels["INPUT_POLL"])
     check(result == "STOP" and cpu.m[variables["TASK3_ACTIVE"]] == 2,
           "SYS_CALL/EXIT did not mark task DONE")
