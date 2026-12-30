@@ -11,6 +11,7 @@ This repository contains the AVO Lang v0.13 development preview and AVO MacroAss
 - [Memory map](MEMORY_MAP_v0.13.md)
 - [Development status](DEVELOPMENT_STATUS_v0.13.md)
 - [Validation report](VALIDATION_REPORT_v0.13.md)
+- [AVO-8 optional task watchdog design](AVO8_WATCHDOG_DESIGN.md)
 
 ## Build
 
@@ -30,7 +31,7 @@ Prebuilt MacroAssembler 0.4 firmware profiles, maps, and Monitor Plus load comma
 
 ## Hardware status
 
-The current software targets the existing AVO-8 instruction set. It does not add assembler-level indexed array access or assume future `LDI` / indirect-addressing hardware. Physical hardware validation must be performed on the actual AVO-8 board; the included validation report distinguishes emulator tests from hardware tests.
+The current software targets the existing AVO-8 instruction set. It does not add assembler-level indexed array access or assume future `LDI` / indirect-addressing hardware. Physical hardware validation must be performed on the actual AVO-8 board; the included validation report distinguishes emulator tests from hardware tests. The optional task watchdog uses the reserved MMIO address `0x9FFE` and remains disabled until its external circuit is installed; see [AVO8_WATCHDOG_DESIGN.md](AVO8_WATCHDOG_DESIGN.md).
 
 
 ## Recent ISA update: immediate loads
