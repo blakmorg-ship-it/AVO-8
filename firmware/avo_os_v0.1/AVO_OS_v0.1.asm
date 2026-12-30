@@ -570,6 +570,7 @@ BOOT:
     STA UART_TX
     JMP PROMPT_BODY
 
+; Each slot has an 8-bit dispatch counter: it increments at launch and wraps FF -> 00.
 ; Cooperative scheduler: one task slot is examined per idle UART poll.
 ; A task must finish each short step with JMP TASK_YIELD.
 SCHED_POLL:
