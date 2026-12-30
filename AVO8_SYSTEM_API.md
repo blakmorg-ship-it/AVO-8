@@ -132,3 +132,24 @@ byte; therefore the caller's `SYS_ARG0/1` values and `SYS_LENGTH` are
 consumed/updated. A/B and flags are clobbered. The services are synchronous
 and do not yield. They use a dedicated RAM indirect-read trampoline at
 `0x9AE0–0x9AE5`, separate from the shared caller-return trampoline.
+
+
+## ABI v0.4 — non-blocking UART input
+
+Service ID `0x07` is `SYS_GETC`.
+
+- Input: none.
+- Output when data is available: `SYS_RESULT` contains one received byte and
+  `SYS_ERROR = 0`.
+- Output when no data is available: `SYS_RESULT = 0` and `SYS_ERROR = 2`.
+- The service reads `UART_RX` (`0x9FFD`) exactly once and returns immediately;
+  it never waits for input. A caller can poll it and perform other work between
+  calls.
+- The current UART interface uses byte value `0x00` as its empty-queue
+  sentinel (the monitor itself follows this convention). Consequently a NUL
+  byte cannot be distinguished from no data and is not supported by this
+  interface. This is a hardware-interface limitation, not a limitation added
+  by the dispatcher.
+- A/B and flags are clobbered. The service is synchronous and returns through
+  the normal shared `SYS_RETURN` trampoline.
+
